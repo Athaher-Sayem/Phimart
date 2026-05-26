@@ -1,5 +1,6 @@
 import {  createContext, useState } from "react";
 import apiClient from "../services/api-client";
+import useAuth from "../hooks/useAuth";
 
 
 const AuthContex = createContext();
@@ -7,24 +8,10 @@ const AuthContex = createContext();
 export const AuthProvider = ({children}) =>{
 
 
-    const getToken = ()=>{
-        const token = localStorage.getItem("authTokens");
-        return token ? JSON.parse(token) : null;
-    }
-
-    const [authTokens,setAuthTokens] = useState(getToken());
-
-    //login
-    const loginUser = async(email,password)=>{
-       const response = await apiClient.post("/auth/jwt/create/",{
-            email,
-            password,
-        });
-        console.log(response.data)
-    }
+   const allContex = useAuth()
 
     return(
-        <AuthContex.Provider value={{loginUser}}>
+        <AuthContex.Provider value={allContex}>
             {children}
         </AuthContex.Provider>
     )

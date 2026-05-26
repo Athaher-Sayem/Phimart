@@ -1,9 +1,9 @@
-import React, { useContext } from 'react';
-import AuthContex from '../Contex/AuthContex';
+
+import useAuthContex from '../hooks/useAuthContext';
 
 const Login = () => {
 
-    const {loginUser} = useContext(AuthContex);
+    const {loginUser} = useAuthContex();
 
     return (
         <div>
