@@ -4,6 +4,7 @@ import Home from '../page/Home';
 import About from '../page/About';
 
 import MainLayout from '../layouts/MainLayout';
+import Shop from '../page/Shop';
 
 const AppRoutes = () => {
     return (
@@ -16,6 +17,7 @@ const AppRoutes = () => {
                     <Route path="/" element={<Home/>}></Route>
         
                     <Route path="about" element={<About/>}></Route>
+                    <Route path="shop" element={<Shop/>}></Route>
                 </Route>
 
             </Routes>
