@@ -78,7 +78,15 @@ const useAuth = () => {
     }
   };
 
-  return { user, errorMsg, loginUser };
+  // Logout User
+  const logoutUser = () => {
+    setAuthTokens(null);
+    setUser(null);
+    localStorage.removeItem("authTokens");
+  };
+
+
+  return { user, errorMsg, loginUser, logoutUser };
 };
 
 export default useAuth;
