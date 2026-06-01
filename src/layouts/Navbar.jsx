@@ -1,6 +1,9 @@
-import { Link, NavLink } from "react-router";
+import { Link } from "react-router";
+
+import useAuthContex from "../hooks/useAuthContext";
 
 const Navbar = () => {
+  const { user } = useAuthContex();
   return (
     <div className="navbar bg-base-100 shadow-sm">
       <div className="navbar-start">
@@ -71,7 +74,9 @@ const Navbar = () => {
         </ul>
       </div>
       <div className="navbar-end">
-        <div className="dropdown dropdown-end mr-4">
+       {user ? (
+        <div>
+          <div className="dropdown dropdown-end mr-4">
           <div tabIndex={0} role="button" className="btn btn-ghost btn-circle">
             <div className="indicator">
               <svg
@@ -136,6 +141,15 @@ const Navbar = () => {
             </li>
           </ul>
         </div>
+        </div>
+       ) : (
+       <div className="flex gap-3">
+         <Link to='/login' className="btn btn-secondary">Login</Link>
+        <Link to='/register' className="btn btn-secondary">Register</Link>
+       </div>
+       )
+      }    
+
       </div>
     </div>
   );
