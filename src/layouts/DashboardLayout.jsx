@@ -4,6 +4,7 @@ import Sidebar from "../components/Dashboard/Sidebar";
 import { Outlet } from "react-router";
 
 const DashboardLayout = () => {
+  console.log("📊 DashboardLayout rendering!");
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const toggleSidebar = () => {

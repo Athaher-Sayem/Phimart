@@ -17,12 +17,18 @@ const Login = () => {
   const [loading, setLoading] = useState(false);
 
   const onSubmit = async (data) => {
+    console.log("🔐 Login form submitted with data:", data);
     setLoading(true);
     try {
+      console.log("📤 Calling loginUser...");
       await loginUser(data);
+      console.log("✅ loginUser completed, navigating to dashboard...");
+      console.log("🔄 Current URL before navigate:", window.location.href);
       navigate("/dashboard");
+      console.log("🔄 Current URL after navigate:", window.location.href);
+      console.log("🔄 Navigate called (should redirect shortly)");
     } catch (error) {
-      console.log("Login Failed", error);
+      console.log("❌ Login Failed", error);
     } finally {
       setLoading(false);
     }

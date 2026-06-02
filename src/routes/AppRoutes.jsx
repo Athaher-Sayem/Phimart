@@ -6,12 +6,20 @@ import Shop from "../pages/Shop";
 import Login from "../pages/Login";
 import Register from "../pages/Register";
 import Dashboard from "../pages/Dashboard";
-import PrivateRoute from "../components/PrivateRoute";
-import ActivateAccount from "../components/Registration/ActivateAccount";
+import PrivateRoute from "../Components/PrivateRoute";
+import ActivateAccount from "../Components/Registration/ActivateAccount";
 import DashboardLayout from "../layouts/DashboardLayout";
 import Profile from "../pages/Profile";
 
+// Debug wrapper
+const PrivateRouteDebug = ({ children }) => {
+  console.log("🎯 PrivateRouteDebug wrapper called with children:", children);
+  return <PrivateRoute>{children}</PrivateRoute>;
+};
+
 const AppRoutes = () => {
+  console.log("🛣️ AppRoutes rendering");
+  console.log("🛣️ About to render Routes...");
   return (
     <Routes>
       {/* Public Routes  */}
@@ -28,9 +36,9 @@ const AppRoutes = () => {
       <Route
         path="dashboard"
         element={
-          <PrivateRoute>
+          <PrivateRouteDebug>
             <DashboardLayout />
-          </PrivateRoute>
+          </PrivateRouteDebug>
         }
       >
         <Route index element={<Dashboard />} />

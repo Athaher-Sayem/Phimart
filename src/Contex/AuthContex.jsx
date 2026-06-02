@@ -7,8 +7,10 @@ const AuthContex = createContext();
 
 export const AuthProvider = ({children}) =>{
 
-
    const allContex = useAuth()
+   console.log("🔄 AuthProvider rendering");
+   console.log("🔄 AuthProvider user state:", allContex.user);
+   console.log("🔄 AuthProvider full context:", allContex);
 
     return(
         <AuthContex.Provider value={allContex}>

@@ -10,6 +10,7 @@ import {
 import { Link } from "react-router";
 
 const Sidebar = () => {
+  console.log("📌 Dashboard Sidebar rendering!");
   const menuItems = [
     { to: "/dashboard", icon: FiBarChart2, label: "Dashboard" },
     { to: "/products", icon: FiPackage, label: "Products" },
