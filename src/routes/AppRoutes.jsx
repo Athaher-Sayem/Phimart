@@ -6,14 +6,15 @@ import Shop from "../pages/Shop";
 import Login from "../pages/Login";
 import Register from "../pages/Register";
 import Dashboard from "../pages/Dashboard";
-import PrivateRoute from "../Components/PrivateRoute";
-import ActivateAccount from "../Components/Registration/ActivateAccount";
+import PrivateRoute from "../components/PrivateRoute";
+import ActivateAccount from "../components/Registration/ActivateAccount";
+import DashboardLayout from "../layouts/DashboardLayout";
+import Profile from "../pages/Profile";
 
 const AppRoutes = () => {
   return (
     <Routes>
-      {/* <Route index element={<Home />}></Route>
-      <Route path="about" element={<About />} /> */}
+      {/* Public Routes  */}
 
       <Route element={<MainLayout />}>
         <Route path="/" element={<Home />} />
@@ -22,12 +23,18 @@ const AppRoutes = () => {
         <Route path="login" element={<Login />} />
         <Route path="register" element={<Register />} />
         <Route path="activate/:uid/:token" element={<ActivateAccount />} />
-        <Route path='/dashboard' element={
+      </Route>
+      {/* Private Routes  */}
+      <Route
+        path="dashboard"
+        element={
           <PrivateRoute>
-            <Dashboard/>
+            <DashboardLayout />
           </PrivateRoute>
         }
-        />
+      >
+        <Route index element={<Dashboard />} />
+        <Route path="profile" element={<Profile />} />
       </Route>
     </Routes>
   );
