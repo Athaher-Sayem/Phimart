@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from django.db import transaction
 from django.utils import timezone
 from rest_framework.exceptions import PermissionDenied, ValidationError
@@ -112,6 +114,17 @@ class OrderService:
             return False
         cls.change_status(order, Order.CANCLED)
         return True
+
+    @classmethod
+    def release_all_unpaid(cls, hours=24):
+        limit = timezone.now() - timedelta(hours=hours)
+        waiting = Order.objects.filter(
+            payment_method=Order.ONLINE,
+            status=Order.NOT_PAID,
+            paid_at=None,
+            created_at__lt=limit,
+        )
+        return sum(cls.release_unpaid(order) for order in waiting)
 
     @classmethod
     def _restore_stock(cls, order):

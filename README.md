@@ -63,8 +63,12 @@ Without extra setup the shop offers cash on delivery only. To try online payment
 in `.env`. SSLCommerz must be able to reach the API to send its own confirmation, so on your own
 computer an order is confirmed when the customer returns to the shop.
 
-Online orders reserve stock. Run `python manage.py release_unpaid_orders` on a schedule to cancel
-orders left unpaid for 24 hours.
+Online orders reserve stock. `python manage.py release_unpaid_orders` cancels orders left unpaid for
+24 hours. On Vercel this runs once a day.
+
+### Deploy
+
+See [docs/DEPLOY.md](docs/DEPLOY.md) for Vercel and Neon.
 
 ## Tests
 

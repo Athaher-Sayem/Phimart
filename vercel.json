@@ -1,13 +1,12 @@
 {
-    "builds": [{
-      "src": "phimart/wsgi.py",
-      "use": "@vercel/python",
-      "config": { "maxLambdaSize": "15mb", "runtime": "python3.11.3" }
-    }],
-    "routes": [
-      {
-        "src": "/(.*)",
-        "dest": "phimart/wsgi.py"
-      }
-    ]
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "django",
+  "buildCommand": "if [ \"$VERCEL_ENV\" = production ]; then python manage.py migrate --noinput; fi",
+  "functions": {
+    "phimart/wsgi.py": {
+      "maxDuration": 60,
+      "excludeFiles": "{frontend,tests,docs}/**"
+    }
+  },
+  "crons": [{ "path": "/api/v1/cron/release-unpaid-orders/", "schedule": "0 1 * * *" }]
 }

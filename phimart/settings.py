@@ -93,7 +93,8 @@ WSGI_APPLICATION = "phimart.wsgi.application"
 # SQLite for a quick local start; set DATABASE_URL to PostgreSQL everywhere else.
 DATABASES = {
     "default": dj_database_url.parse(
-        config("DATABASE_URL", default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}"), conn_max_age=60
+        config("DATABASE_URL", default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}"), conn_max_age=60,
+        conn_health_checks=True,
     )
 }
 
@@ -145,7 +146,7 @@ MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
 STORAGES = {
     "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
-    "staticfiles": {"BACKEND": "whitenoise.storage.CompressedStaticFilesStorage"},
+    "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
 }
 # Serve admin and API docs assets even where collectstatic does not run.
 WHITENOISE_USE_FINDERS = True
@@ -167,6 +168,9 @@ SIMPLE_JWT = {
 FRONTEND_PROTOCOL = config('FRONTEND_PROTOCOL', default='http')
 FRONTEND_DOMAIN = config('FRONTEND_DOMAIN', default='localhost:5173')
 FRONTEND_URL = f"{FRONTEND_PROTOCOL}://{FRONTEND_DOMAIN}"
+
+# Lets the daily job that releases unpaid orders call the API.
+CRON_SECRET = config("CRON_SECRET", default="")
 
 # Online payment is offered only when a store id and password are set.
 SSLCOMMERZ_URL = config("SSLCOMMERZ_URL", default="https://sandbox.sslcommerz.com")
