@@ -1,16 +1,22 @@
+from django.contrib.auth import get_user_model
 from django.db import transaction
-from django.db.models import Count, ProtectedError
+from django.db.models import Avg, Count, ProtectedError
 from django.shortcuts import get_object_or_404
 from django_filters.rest_framework import DjangoFilterBackend
 from drf_yasg.utils import swagger_auto_schema
 from rest_framework import status
+from rest_framework.decorators import action
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.filters import OrderingFilter, SearchFilter
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
+from rest_framework.views import APIView
 from rest_framework.viewsets import ModelViewSet
 
 from api.permissions import IsAdminOrReadOnly
+from order.models import Order, OrderItem
 from product.filters import ProductFilter
-from product.models import Category, Product, ProductImage, Review
+from product.models import Category, Product, ProductImage, Review, WishlistItem
 from product.paginations import DefaultPagiantion
 from product.permissions import IsReviewAuthorOrReadOnly
 from product.serializers import (
@@ -45,8 +51,11 @@ class ProductViewSet(ModelViewSet):
 
     def get_queryset(self):
         # An edit saves every field, so it must not race with a checkout taking stock.
-        lock = self.action in ("update", "partial_update")
-        return super().get_queryset().select_for_update() if lock else super().get_queryset()
+        if self.action in ("update", "partial_update"):
+            return super().get_queryset().select_for_update()
+        return super().get_queryset().annotate(
+            rating=Avg("review__ratings"), review_count=Count("review")
+        )
 
     def destroy(self, request, *args, **kwargs):
         product = self.get_object()
@@ -103,8 +112,28 @@ class ReviewViewSet(ProductChildViewSet):
     serializer_class = ReviewSerializer
     permission_classes = [IsReviewAuthorOrReadOnly]
 
+    def _may_review(self):
+        """Only people who received the product can review it, once."""
+        user, product_id = self.request.user, self.kwargs["product_pk"]
+        received = OrderItem.objects.filter(
+            order__user=user, order__status=Order.DELIVERED, product_id=product_id
+        )
+        reviewed = Review.objects.filter(user=user, product_id=product_id)
+        return received.exists() and not reviewed.exists()
+
+    @transaction.atomic
     def perform_create(self, serializer):
-        serializer.save(user=self.request.user, product=self.get_product())
+        product = self.get_product()
+        # Two quick clicks must not make two reviews.
+        get_user_model().objects.select_for_update().get(pk=self.request.user.pk)
+        if not self._may_review():
+            detail = "You can review a product once, after it has been delivered to you"
+            raise PermissionDenied(detail)
+        serializer.save(user=self.request.user, product=product)
+
+    @action(detail=False, permission_classes=[IsAuthenticated])
+    def allowed(self, request, **kwargs):
+        return Response({"allowed": self._may_review()})
 
 
 class ProductImageViewSet(ProductChildViewSet):
@@ -114,3 +143,25 @@ class ProductImageViewSet(ProductChildViewSet):
 
     def perform_create(self, serializer):
         serializer.save(product=self.get_product())
+
+
+class WishlistView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        products = Product.objects.filter(wishlistitem__user=request.user)
+        products = products.prefetch_related("images").order_by("-wishlistitem__created_at")
+        return Response(ProductSerializer(products, many=True).data)
+
+
+class WishlistItemView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def put(self, request, product_id):
+        product = get_object_or_404(Product, pk=product_id)
+        WishlistItem.objects.get_or_create(user=request.user, product=product)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+    def delete(self, request, product_id):
+        WishlistItem.objects.filter(user=request.user, product_id=product_id).delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)

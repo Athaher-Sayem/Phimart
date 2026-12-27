@@ -100,6 +100,7 @@ class OrderSerializer(serializers.ModelSerializer):
             "paid_at",
             "shipping_address",
             "phone_number",
+            "discount",
             "total_price",
             "created_at",
             "items",
@@ -117,6 +118,8 @@ class CreateOrderSerializer(serializers.Serializer):
         choices=Order.PAYMENT_METHODS, default=Order.CASH_ON_DELIVERY
     )
 
+    coupon_code = serializers.CharField(max_length=30, required=False, allow_blank=True)
+
     def validate_payment_method(self, method):
         if method == Order.ONLINE and not sslcommerz.is_configured():
             raise serializers.ValidationError("Online payment is not available")
@@ -129,6 +132,10 @@ class CreateOrderSerializer(serializers.Serializer):
 
     def to_representation(self, instance):
         return OrderSerializer(instance).data
+
+
+class CouponCheckSerializer(serializers.Serializer):
+    code = serializers.CharField(max_length=30)
 
 
 class UpdateOrderSerializer(serializers.Serializer):

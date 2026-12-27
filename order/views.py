@@ -13,10 +13,12 @@ from rest_framework.mixins import (
 )
 from rest_framework.permissions import IsAdminUser, IsAuthenticated
 from rest_framework.response import Response
+from rest_framework.throttling import UserRateThrottle
 from rest_framework.views import APIView
 from rest_framework.viewsets import GenericViewSet, ModelViewSet
 
 from order import sslcommerz
+from order.coupons import discount_for, find_coupon
 from order.models import Cart, CartItem, Order
 from order.payments import confirm_payment, start_payment
 from order.reports import sales_report
@@ -24,6 +26,7 @@ from order.serializers import (
     AddCartItemSerializer,
     CartItemSerializer,
     CartSerializer,
+    CouponCheckSerializer,
     CreateOrderSerializer,
     EmptySerializer,
     OrderSerializer,
@@ -128,6 +131,29 @@ class OrderViewSet(
             self.get_object(), serializer.validated_data["status"]
         )
         return Response(OrderSerializer(order).data)
+
+
+class CouponThrottle(UserRateThrottle):
+    """Slow down guessing of coupon codes."""
+
+    rate = "20/min"
+    scope = "coupon"
+
+
+class CouponCheckView(APIView):
+    """Show what a coupon would take off the customer's cart. Checkout checks it again."""
+
+    permission_classes = [IsAuthenticated]
+    throttle_classes = [CouponThrottle]
+
+    def post(self, request):
+        serializer = CouponCheckSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        cart = get_object_or_404(Cart.objects.prefetch_related("items__product"), user=request.user)
+        subtotal = sum(item.product.price * item.quantity for item in cart.items.all())
+        coupon = find_coupon(serializer.validated_data["code"], request.user.id, subtotal)
+        discount = discount_for(coupon, subtotal)
+        return Response({"code": coupon.code, "discount": discount, "total": subtotal - discount})
 
 
 class SalesReportView(APIView):

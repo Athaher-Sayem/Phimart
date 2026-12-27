@@ -31,6 +31,7 @@ django.setup()
 from django.core.management import call_command  # noqa: E402
 from fake_gateway import serve_in_background  # noqa: E402
 
+from order.models import Coupon  # noqa: E402
 from users.models import User  # noqa: E402
 
 call_command("migrate", verbosity=0)
@@ -38,5 +39,6 @@ call_command("loaddata", "fixtures/product_data.json", verbosity=0)
 User.objects.create_user(
     email="staff@example.com", password="staff-Pass-2741", first_name="Staff", is_staff=True
 )
+Coupon.objects.create(code="WELCOME10", percent=10)
 serve_in_background(8011)
 call_command("runserver", "127.0.0.1:8010", use_reloader=False)

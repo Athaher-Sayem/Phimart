@@ -30,6 +30,8 @@ class ProductImageSerializer(serializers.ModelSerializer):
 
 class ProductSerializer(serializers.ModelSerializer):
     images = ProductImageSerializer(many=True, read_only=True)
+    rating = serializers.FloatField(read_only=True, default=None)
+    review_count = serializers.IntegerField(read_only=True, default=0)
     price_with_tax = serializers.SerializerMethodField(method_name="calculate_tax")
 
     class Meta:
@@ -43,6 +45,8 @@ class ProductSerializer(serializers.ModelSerializer):
             "category",
             "price_with_tax",
             "images",
+            "rating",
+            "review_count",
         ]
 
     def calculate_tax(self, product):
@@ -67,5 +71,5 @@ class ReviewSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Review
-        fields = ["id", "user", "product", "ratings", "comment"]
+        fields = ["id", "user", "product", "ratings", "comment", "created_at"]
         read_only_fields = ["product"]

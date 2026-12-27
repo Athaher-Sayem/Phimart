@@ -13,6 +13,8 @@ cart, order and follow their orders. Staff move orders from placed to delivered.
 - **Shop:** search, filter by category and price, sort. Filters live in the URL, so they can be shared.
 - **Cart and orders:** one cart per customer, checked against stock. Orders can be cancelled until they ship.
 - **Stock that stays correct:** checkout locks the products it sells, so two people cannot buy the last item.
+- **Reviews and wishlist:** only customers who received a product can review it, once.
+- **Coupons:** percent off, with an expiry date, minimum order and use limits. Staff create them in Django admin.
 - **Accounts:** email login with JWT, profile and password change.
 - **Staff:** sales chart, orders to handle, low stock and best sellers. Add and edit products and photos, and move orders forward.
 - **Payment:** cash on delivery, or cards and mobile banking through SSLCommerz. An order counts as
@@ -84,7 +86,9 @@ All paths start with `/api/v1`. Send the token as `Authorization: JWT <token>`.
 | `/auth/users/`, `/auth/jwt/create/` | POST | Anyone |
 | `/products/`, `/categories/` | GET | Anyone |
 | `/products/`, `/categories/`, `/products/{id}/images/` | POST, PATCH, DELETE | Staff |
-| `/products/{id}/reviews/` | GET, POST | Anyone reads, members write |
+| `/products/{id}/reviews/` | GET, POST | Anyone reads, buyers write |
+| `/wishlist/`, `/wishlist/{product_id}/` | GET, PUT, DELETE | Member |
+| `/coupons/check/` | POST | Member; shows the discount on their cart |
 | `/carts/` | POST | Member; returns their existing cart |
 | `/carts/{id}/items/` | GET, POST, PATCH, DELETE | Cart owner |
 | `/orders/` | GET, POST | Member sees their own, staff see all |

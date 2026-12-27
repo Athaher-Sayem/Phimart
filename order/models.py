@@ -1,6 +1,6 @@
 from uuid import uuid4
 
-from django.core.validators import MinValueValidator
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 
 from product.models import Product
@@ -30,6 +30,25 @@ class CartItem(models.Model):
 
     def __str__(self):
         return f"{self.quantity} x {self.product.name}"
+
+
+class Coupon(models.Model):
+    code = models.CharField(max_length=30, unique=True)
+    # Below 100, so an order always has something to pay.
+    percent = models.PositiveSmallIntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(90)])
+    minimum_total = models.DecimalField(
+        max_digits=10, decimal_places=2, default=0, validators=[MinValueValidator(0)])
+    max_uses = models.PositiveIntegerField(null=True, blank=True)
+    expires_at = models.DateTimeField(null=True, blank=True)
+    is_active = models.BooleanField(default=True)
+
+    def save(self, *args, **kwargs):
+        self.code = self.code.strip().upper()
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.code} ({self.percent}%)"
 
 
 class Order(models.Model):
@@ -62,6 +81,10 @@ class Order(models.Model):
     phone_number = models.CharField(max_length=20, default="")
     status = models.CharField(
         max_length=20, choices=STATUS_CHOICES, default=NOT_PAID)
+    coupon = models.ForeignKey(
+        Coupon, on_delete=models.PROTECT, null=True, blank=True, related_name="orders")
+    discount = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    # What the customer pays, after the discount.
     total_price = models.DecimalField(max_digits=10, decimal_places=2)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
