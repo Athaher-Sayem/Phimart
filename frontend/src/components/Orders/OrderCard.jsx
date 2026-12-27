@@ -9,8 +9,17 @@ const NEXT_STATUS = {
 const CANCELLABLE = ["Not Paid", "Ready To Ship"];
 const BADGES = { "Not Paid": "badge-warning", Delivered: "badge-success", Canceled: "badge-neutral" };
 
-const OrderCard = ({ order, isStaff, onCancel, onStatus }) => {
+const paymentNote = ({ payment_method, paid_at, status }) => {
+  const online = payment_method === "Online";
+  if (status === "Canceled") return online && paid_at ? "Paid online, refund due" : payment_method;
+  if (paid_at) return online ? "Paid online" : "Paid in cash";
+  return online ? "Waiting for online payment" : "Cash on delivery";
+};
+
+const OrderCard = ({ order, isStaff, onPay, onCancel, onStatus }) => {
   const next = NEXT_STATUS[order.status];
+  const unpaidOnline = order.payment_method === "Online" && !order.paid_at;
+  const canCancel = CANCELLABLE.includes(order.status) && (isStaff || !order.paid_at);
   return (
     <article className="rounded-box border border-base-300 bg-base-100 p-5">
       <header className="flex flex-wrap items-center justify-between gap-2">
@@ -30,15 +39,23 @@ const OrderCard = ({ order, isStaff, onCancel, onStatus }) => {
           </li>
         ))}
       </ul>
+      <p className="mb-4 text-sm text-base-content/70">
+        {paymentNote(order)}. Deliver to {order.shipping_address}, phone {order.phone_number}
+      </p>
       <footer className="flex flex-wrap items-center justify-between gap-3">
         <span className="font-semibold">Total {formatMoney(order.total_price)}</span>
         <div className="flex gap-2">
-          {CANCELLABLE.includes(order.status) && (
+          {onPay && unpaidOnline && order.status === "Not Paid" && (
+            <button className="btn btn-primary btn-sm" onClick={onPay}>
+              Pay now
+            </button>
+          )}
+          {canCancel && (
             <button className="btn btn-sm" onClick={onCancel}>
               Cancel order
             </button>
           )}
-          {isStaff && next && (
+          {isStaff && next && !unpaidOnline && (
             <button className="btn btn-primary btn-sm" onClick={() => onStatus(next)}>
               Mark as {next}
             </button>

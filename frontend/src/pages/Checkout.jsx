@@ -1,0 +1,112 @@
+import { useState } from "react";
+import { useForm } from "react-hook-form";
+import { Link, useNavigate } from "react-router";
+import ErrorAlert from "../components/ErrorAlert";
+import Field from "../components/Field";
+import Loading from "../components/Loading";
+import useApi from "../hooks/useApi";
+import useAuthContext from "../hooks/useAuthContext";
+import useCartContext from "../hooks/useCartContext";
+import { apiError, formatMoney } from "../lib/format";
+import { openPaymentPage } from "../services/api-client";
+
+const Checkout = () => {
+  const { user } = useAuthContext();
+  const { cart, placeOrder } = useCartContext();
+  const { data: options, loading } = useApi("/payments/options/");
+  const [error, setError] = useState("");
+  const [leaving, setLeaving] = useState(false);
+  const navigate = useNavigate();
+  const { register, handleSubmit, formState } = useForm({
+    defaultValues: {
+      shipping_address: user.address ?? "",
+      phone_number: user.phone_number ?? "",
+      payment_method: "Cash on delivery",
+    },
+  });
+  const { errors, isSubmitting } = formState;
+
+  const onSubmit = async (details) => {
+    setError("");
+    setLeaving(true);
+    let order;
+    try {
+      order = await placeOrder(details);
+    } catch (failure) {
+      setError(apiError(failure));
+      setLeaving(false);
+      return;
+    }
+    if (order.payment_method !== "Online") {
+      navigate("/dashboard/orders", { state: { placed: order.id } });
+      return;
+    }
+    try {
+      window.location.assign(await openPaymentPage(order.id));
+    } catch (failure) {
+      // The order exists, so the customer can pay from the orders page.
+      navigate("/dashboard/orders", { state: { payError: apiError(failure) } });
+    }
+  };
+
+  if (loading || !cart) return <Loading />;
+  if (cart.items.length === 0 && !leaving) {
+    return (
+      <div className="py-16 text-center">
+        <p>Your cart is empty.</p>
+        <Link to="/shop" className="btn btn-primary mt-4">
+          Browse products
+        </Link>
+      </div>
+    );
+  }
+
+  return (
+    <div className="mx-auto max-w-xl">
+      <h1 className="mb-6 text-2xl font-bold">Checkout</h1>
+      <ErrorAlert error={error} />
+      <form className="mt-4 space-y-6" onSubmit={handleSubmit(onSubmit)} noValidate>
+        <Field
+          id="shipping_address"
+          label="Delivery address"
+          autoComplete="street-address"
+          error={errors.shipping_address}
+          {...register("shipping_address", { required: "Enter the delivery address" })}
+        />
+        <Field
+          id="phone_number"
+          label="Phone number"
+          type="tel"
+          autoComplete="tel"
+          error={errors.phone_number}
+          {...register("phone_number", {
+            required: "Enter a phone number for the courier",
+            pattern: { value: /^\+?[0-9][0-9 -]{6,18}$/, message: "Enter a valid phone number" },
+          })}
+        />
+        <fieldset className="space-y-3">
+          <legend className="mb-2 text-sm font-medium">Payment</legend>
+          <label className="flex items-center gap-3">
+            <input type="radio" className="radio" value="Cash on delivery" {...register("payment_method")} />
+            Cash on delivery
+          </label>
+          {options?.online && (
+            <label className="flex items-center gap-3">
+              <input type="radio" className="radio" value="Online" {...register("payment_method")} />
+              Card or mobile banking
+            </label>
+          )}
+        </fieldset>
+        <p className="flex justify-between border-t border-base-300 pt-4 text-lg font-semibold">
+          <span>Total</span>
+          <span>{formatMoney(cart.total_price)}</span>
+        </p>
+        <button className="btn btn-primary w-full" disabled={isSubmitting}>
+          {isSubmitting ? "Placing order..." : "Place order"}
+        </button>
+      </form>
+    </div>
+  );
+};
+
+export default Checkout;

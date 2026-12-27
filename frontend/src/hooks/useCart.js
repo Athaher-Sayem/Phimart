@@ -38,8 +38,8 @@ const useCart = (user) => {
     await refreshCart();
   };
 
-  const placeOrder = async () => {
-    const { data } = await apiClient.post("/orders/", { cart_id: cart.id });
+  const placeOrder = async (details) => {
+    const { data } = await apiClient.post("/orders/", { cart_id: cart.id, ...details });
     setCart(null);
     return data;
   };

@@ -1,19 +1,37 @@
 from django.contrib import admin
 
-from order.models import Cart, CartItem, Order, OrderItem
-
-# Register your models here.
+from order.models import Cart, CartItem, Order, OrderItem, Payment
 
 
 @admin.register(Cart)
 class CartAdmin(admin.ModelAdmin):
-    list_display = ['id', 'user']
+    list_display = ["id", "user"]
+
+
+class ReadOnlyAdmin(admin.ModelAdmin):
+    """Orders and payments change only through the API, which keeps stock correct."""
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
 
 
 @admin.register(Order)
-class OrderAdmin(admin.ModelAdmin):
-    list_display = ['id', 'user', 'status']
+class OrderAdmin(ReadOnlyAdmin):
+    list_display = ["id", "user", "status", "payment_method", "paid_at", "total_price"]
+    list_filter = ["status", "payment_method"]
+
+
+@admin.register(Payment)
+class PaymentAdmin(ReadOnlyAdmin):
+    list_display = ["id", "order", "amount", "currency", "paid_at", "is_risky"]
+    list_filter = ["is_risky"]
 
 
 admin.site.register(CartItem)
-admin.site.register(OrderItem)
+admin.site.register(OrderItem, ReadOnlyAdmin)

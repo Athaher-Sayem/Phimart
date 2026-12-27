@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link } from "react-router";
 import CartItemList from "../components/Cart/CartItemList";
 import CartSummary from "../components/Cart/CartSummary";
 import ErrorAlert from "../components/ErrorAlert";
@@ -8,10 +8,9 @@ import useCartContext from "../hooks/useCartContext";
 import { apiError } from "../lib/format";
 
 const Cart = () => {
-  const { cart, refreshCart, updateItem, removeItem, placeOrder } = useCartContext();
+  const { cart, refreshCart, updateItem, removeItem } = useCartContext();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const navigate = useNavigate();
 
   // Prices and stock may have changed since the cart was last loaded.
   useEffect(() => {
@@ -22,17 +21,12 @@ const Cart = () => {
     setBusy(true);
     setError("");
     try {
-      return await action();
+      await action();
     } catch (failure) {
       setError(apiError(failure));
     } finally {
       setBusy(false);
     }
-  };
-
-  const checkout = async () => {
-    const order = await run(placeOrder);
-    if (order) navigate("/dashboard/orders", { state: { placed: order.id } });
   };
 
   return (
@@ -56,7 +50,7 @@ const Cart = () => {
             onUpdate={(id, quantity) => run(() => updateItem(id, quantity))}
             onRemove={(id) => run(() => removeItem(id))}
           />
-          <CartSummary total={cart.total_price} busy={busy} onCheckout={checkout} />
+          <CartSummary total={cart.total_price} />
         </div>
       )}
     </div>

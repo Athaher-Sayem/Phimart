@@ -15,8 +15,8 @@ cart, order and follow their orders. Staff move orders from placed to delivered.
 - **Stock that stays correct:** checkout locks the products it sells, so two people cannot buy the last item.
 - **Accounts:** email login with JWT, profile and password change.
 - **Staff:** see every order and move it forward. Products, categories and images are managed in Django admin or the API.
-
-Online payment is not built yet. Orders are recorded as "Not Paid".
+- **Payment:** cash on delivery, or cards and mobile banking through SSLCommerz. An order counts as
+  paid only after the shop has asked SSLCommerz itself and the amount and currency match.
 
 ## Stack
 
@@ -54,6 +54,16 @@ npm run dev
 
 Open http://localhost:5173. API docs are at http://127.0.0.1:8000/swagger/.
 
+### Online payment
+
+Without extra setup the shop offers cash on delivery only. To try online payment, register a free
+[SSLCommerz test store](https://developer.sslcommerz.com/registration/) and put its id and password
+in `.env`. SSLCommerz must be able to reach the API to send its own confirmation, so on your own
+computer an order is confirmed when the customer returns to the shop.
+
+Online orders reserve stock. Run `python manage.py release_unpaid_orders` on a schedule to cancel
+orders left unpaid for 24 hours.
+
 ## Tests
 
 ```bash
@@ -78,7 +88,8 @@ All paths start with `/api/v1`. Send the token as `Authorization: JWT <token>`.
 | `/carts/` | POST | Member; returns their existing cart |
 | `/carts/{id}/items/` | GET, POST, PATCH, DELETE | Cart owner |
 | `/orders/` | GET, POST | Member sees their own, staff see all |
-| `/orders/{id}/cancel/` | POST | Owner or staff, before shipping |
+| `/orders/{id}/pay/` | POST | Buyer; returns the payment page |
+| `/orders/{id}/cancel/` | POST | Buyer before paying, or staff before shipping |
 | `/orders/{id}/update_status/` | PATCH | Staff |
 
 ## How an order stays correct

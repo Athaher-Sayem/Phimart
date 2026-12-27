@@ -1,7 +1,14 @@
 from django.urls import include, path
 from rest_framework_nested import routers
 
-from order.views import CartitemViewSet, CartViewSet, OrderViewSet
+from order.views import (
+    CartitemViewSet,
+    CartViewSet,
+    OrderViewSet,
+    PaymentIPNView,
+    PaymentOptionsView,
+    PaymentReturnView,
+)
 from product.views import CategoryViewSet, ProductImageViewSet, ProductViewSet, ReviewViewSet
 
 router = routers.DefaultRouter()
@@ -22,6 +29,9 @@ urlpatterns = [
     path('', include(router.urls)),
     path('', include(product_router.urls)),
     path('', include(cart_router.urls)),
+    path('payments/options/', PaymentOptionsView.as_view(), name='payment-options'),
+    path('payments/ipn/', PaymentIPNView.as_view(), name='payment-ipn'),
+    path('payments/return/', PaymentReturnView.as_view(), name='payment-return'),
      path('auth/', include('djoser.urls')),
     path('auth/', include('djoser.urls.jwt')),
 ]

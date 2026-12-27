@@ -1,6 +1,10 @@
+from django.conf import settings
+from django.http import HttpResponseRedirect
 from django.shortcuts import get_object_or_404
+from django.urls import reverse
 from rest_framework import status
 from rest_framework.decorators import action
+from rest_framework.exceptions import ValidationError
 from rest_framework.mixins import (
     CreateModelMixin,
     DestroyModelMixin,
@@ -9,9 +13,12 @@ from rest_framework.mixins import (
 )
 from rest_framework.permissions import IsAdminUser, IsAuthenticated
 from rest_framework.response import Response
+from rest_framework.views import APIView
 from rest_framework.viewsets import GenericViewSet, ModelViewSet
 
+from order import sslcommerz
 from order.models import Cart, CartItem, Order
+from order.payments import confirm_payment, start_payment
 from order.serializers import (
     AddCartItemSerializer,
     CartItemSerializer,
@@ -79,6 +86,7 @@ class OrderViewSet(
         return {
             "create": CreateOrderSerializer,
             "cancel": EmptySerializer,
+            "pay": EmptySerializer,
             "update_status": UpdateOrderSerializer,
         }.get(self.action, OrderSerializer)
 
@@ -89,6 +97,22 @@ class OrderViewSet(
         if self.request.user.is_staff:
             return orders
         return orders.filter(user=self.request.user)
+
+    def perform_destroy(self, order):
+        if order.payments.exists():
+            raise ValidationError({"detail": "Orders with online payments must be kept"})
+        super().perform_destroy(order)
+
+    @action(detail=True, methods=["post"])
+    def pay(self, request, pk=None):
+        """Return the address of the page where the customer pays."""
+        order = get_object_or_404(self.get_queryset(), pk=pk, user=request.user)
+        url = start_payment(
+            order,
+            return_url=request.build_absolute_uri(reverse("payment-return")),
+            ipn_url=request.build_absolute_uri(reverse("payment-ipn")),
+        )
+        return Response({"url": url})
 
     @action(detail=True, methods=["post"])
     def cancel(self, request, pk=None):
@@ -103,3 +127,39 @@ class OrderViewSet(
             self.get_object(), serializer.validated_data["status"]
         )
         return Response({"status": order.status})
+
+
+class PaymentOptionsView(APIView):
+    """Tell the storefront which ways to pay it can offer."""
+
+    authentication_classes = []
+    permission_classes = []
+
+    def get(self, request):
+        return Response({"online": sslcommerz.is_configured()})
+
+
+class PaymentIPNView(APIView):
+    """SSLCommerz calls this itself, even if the customer closes the browser."""
+
+    authentication_classes = []
+    permission_classes = []
+
+    def post(self, request):
+        return Response({"confirmed": confirm_payment(request.data.get("val_id"))})
+
+
+class PaymentReturnView(APIView):
+    """SSLCommerz sends the customer's browser here after paying, failing or cancelling."""
+
+    authentication_classes = []
+    permission_classes = []
+
+    def post(self, request):
+        try:
+            outcome = "paid" if confirm_payment(request.data.get("val_id")) else "unpaid"
+        except sslcommerz.GatewayUnavailable:
+            outcome = "checking"  # the gateway's own notification will still arrive
+        return HttpResponseRedirect(
+            f"{settings.FRONTEND_URL}/dashboard/orders?payment={outcome}", status=303
+        )

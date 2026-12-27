@@ -18,6 +18,10 @@ os.environ.update(
     DEBUG="True",
     DATABASE_URL=f"sqlite:///{database.as_posix()}",
     CORS_ALLOWED_ORIGINS="http://127.0.0.1:4173",
+    FRONTEND_DOMAIN="127.0.0.1:4173",
+    SSLCOMMERZ_URL="http://127.0.0.1:8011",
+    SSLCOMMERZ_STORE_ID="browser-tests",
+    SSLCOMMERZ_STORE_PASSWORD="browser-tests",
 )
 
 import django  # noqa: E402
@@ -25,6 +29,7 @@ import django  # noqa: E402
 django.setup()
 
 from django.core.management import call_command  # noqa: E402
+from fake_gateway import serve_in_background  # noqa: E402
 
 from users.models import User  # noqa: E402
 
@@ -33,4 +38,5 @@ call_command("loaddata", "fixtures/product_data.json", verbosity=0)
 User.objects.create_user(
     email="staff@example.com", password="staff-Pass-2741", first_name="Staff", is_staff=True
 )
+serve_in_background(8011)
 call_command("runserver", "127.0.0.1:8010", use_reloader=False)

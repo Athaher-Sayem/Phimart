@@ -5,6 +5,8 @@ from order.models import Cart, CartItem
 from product.models import Category, Product
 from users.models import User
 
+DELIVERY = {"shipping_address": "12 Lake Road, Dhaka", "phone_number": "+8801700000000"}
+
 
 @pytest.fixture(autouse=True)
 def fast_passwords(settings):

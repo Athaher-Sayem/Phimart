@@ -3,7 +3,7 @@ import pytest
 from rest_framework.test import APIClient
 
 from product.models import Product, ProductImage, Review
-from tests.conftest import client_for
+from tests.conftest import DELIVERY, client_for
 
 
 @pytest.fixture
@@ -42,7 +42,8 @@ def test_well_stocked_product_is_not_deleted(staff, product):
 
 
 def test_product_with_orders_is_not_deleted(staff, alice, alice_cart, product):
-    client_for(alice).post("/api/v1/orders/", {"cart_id": str(alice_cart.id)}, format="json")
+    data = {"cart_id": str(alice_cart.id), **DELIVERY}
+    client_for(alice).post("/api/v1/orders/", data, format="json")
     assert client_for(staff).delete(f"/api/v1/products/{product.id}/").status_code == 409
     assert Product.objects.filter(pk=product.pk).exists()
 

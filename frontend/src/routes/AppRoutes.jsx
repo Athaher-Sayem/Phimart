@@ -5,6 +5,7 @@ import DashboardLayout from "../layouts/DashboardLayout";
 import MainLayout from "../layouts/MainLayout";
 import About from "../pages/About";
 import Cart from "../pages/Cart";
+import Checkout from "../pages/Checkout";
 import Dashboard from "../pages/Dashboard";
 import Home from "../pages/Home";
 import Login from "../pages/Login";
@@ -38,6 +39,7 @@ const AppRoutes = () => (
       <Route index element={<Dashboard />} />
       <Route path="profile" element={<Profile />} />
       <Route path="cart" element={<Cart />} />
+      <Route path="checkout" element={<Checkout />} />
       <Route path="orders" element={<Orders />} />
     </Route>
   </Routes>

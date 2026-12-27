@@ -1,13 +1,13 @@
 import pytest
 
 from order.models import Cart, CartItem, Order
-from tests.conftest import client_for
+from tests.conftest import DELIVERY, client_for
 
 ORDERS = "/api/v1/orders/"
 
 
 def place_order(user, cart):
-    return client_for(user).post(ORDERS, {"cart_id": str(cart.id)}, format="json")
+    return client_for(user).post(ORDERS, {"cart_id": str(cart.id), **DELIVERY}, format="json")
 
 
 @pytest.fixture

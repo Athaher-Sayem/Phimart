@@ -164,9 +164,18 @@ SIMPLE_JWT = {
    'ACCESS_TOKEN_LIFETIME':timedelta(days=1),
 }
 
+FRONTEND_PROTOCOL = config('FRONTEND_PROTOCOL', default='http')
+FRONTEND_DOMAIN = config('FRONTEND_DOMAIN', default='localhost:5173')
+FRONTEND_URL = f"{FRONTEND_PROTOCOL}://{FRONTEND_DOMAIN}"
+
+# Online payment is offered only when a store id and password are set.
+SSLCOMMERZ_URL = config("SSLCOMMERZ_URL", default="https://sandbox.sslcommerz.com")
+SSLCOMMERZ_STORE_ID = config("SSLCOMMERZ_STORE_ID", default="")
+SSLCOMMERZ_STORE_PASSWORD = config("SSLCOMMERZ_STORE_PASSWORD", default="")
+
 DJOSER = {
-    'EMAIL_FRONTEND_PROTOCOL': config('FRONTEND_PROTOCOL', default='http'),
-    'EMAIL_FRONTEND_DOMAIN': config('FRONTEND_DOMAIN', default='localhost:5173'),
+    'EMAIL_FRONTEND_PROTOCOL': FRONTEND_PROTOCOL,
+    'EMAIL_FRONTEND_DOMAIN': FRONTEND_DOMAIN,
     'EMAIL_FRONTEND_SITE_NAME': 'PhiMart',
     'SERIALIZERS': {
         'user_create': 'users.serializers.UserCreateSerializer',

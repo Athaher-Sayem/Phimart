@@ -1,5 +1,6 @@
 from rest_framework import serializers
 
+from order import sslcommerz
 from order.models import Cart, CartItem, Order, OrderItem
 from order.services import OrderService
 from product.models import Product
@@ -91,16 +92,39 @@ class OrderSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Order
-        fields = ["id", "user", "status", "total_price", "created_at", "items"]
+        fields = [
+            "id",
+            "user",
+            "status",
+            "payment_method",
+            "paid_at",
+            "shipping_address",
+            "phone_number",
+            "total_price",
+            "created_at",
+            "items",
+        ]
         read_only_fields = fields
 
 
 class CreateOrderSerializer(serializers.Serializer):
     cart_id = serializers.UUIDField()
+    shipping_address = serializers.CharField(max_length=500)
+    phone_number = serializers.RegexField(
+        r"^\+?[0-9][0-9 -]{6,18}$", error_messages={"invalid": "Enter a valid phone number"}
+    )
+    payment_method = serializers.ChoiceField(
+        choices=Order.PAYMENT_METHODS, default=Order.CASH_ON_DELIVERY
+    )
+
+    def validate_payment_method(self, method):
+        if method == Order.ONLINE and not sslcommerz.is_configured():
+            raise serializers.ValidationError("Online payment is not available")
+        return method
 
     def create(self, validated_data):
         return OrderService.create_order(
-            user_id=self.context["request"].user.id, cart_id=validated_data["cart_id"]
+            user_id=self.context["request"].user.id, **validated_data
         )
 
     def to_representation(self, instance):
