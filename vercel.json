@@ -1,5 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "django",
   "buildCommand": "if [ \"$VERCEL_ENV\" = production ]; then python manage.py migrate --noinput; fi",
   "functions": {
     "phimart/wsgi.py": {
