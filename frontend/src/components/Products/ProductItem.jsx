@@ -1,0 +1,24 @@
+import { Link } from "react-router";
+import { formatMoney } from "../../lib/format";
+import ProductPhoto from "./ProductPhoto";
+
+const ProductItem = ({ product }) => (
+  <Link
+    to={`/shop/${product.id}`}
+    className="group block overflow-hidden rounded-box border border-base-300 bg-base-100 transition-shadow hover:shadow-lg"
+  >
+    <ProductPhoto product={product} className="aspect-[4/3] w-full" />
+    <div className="p-4">
+      <h3 className="font-semibold group-hover:underline">{product.name}</h3>
+      <div className="mt-2 flex items-baseline justify-between">
+        <span className="text-lg font-bold">{formatMoney(product.price)}</span>
+        {product.stock === 0 && <span className="text-sm text-error">Sold out</span>}
+        {product.stock > 0 && product.stock <= 5 && (
+          <span className="text-sm text-warning-content">Only {product.stock} left</span>
+        )}
+      </div>
+    </div>
+  </Link>
+);
+
+export default ProductItem;

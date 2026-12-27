@@ -1,5 +1,6 @@
 from decimal import Decimal
 
+import cloudinary
 from django.contrib.auth import get_user_model
 from rest_framework import serializers
 
@@ -20,6 +21,11 @@ class ProductImageSerializer(serializers.ModelSerializer):
     class Meta:
         model = ProductImage
         fields = ["id", "image"]
+
+    def to_representation(self, instance):
+        # Clients need a full URL, not the stored Cloudinary public id.
+        url = instance.image.url if cloudinary.config().cloud_name else None
+        return {**super().to_representation(instance), "image": url}
 
 
 class ProductSerializer(serializers.ModelSerializer):

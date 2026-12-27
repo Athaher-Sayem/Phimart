@@ -1,0 +1,52 @@
+import { formatDate, formatMoney } from "../../lib/format";
+
+// Mirrors OrderService.NEXT_STATUSES in the API, which has the final say.
+const NEXT_STATUS = {
+  "Not Paid": "Ready To Ship",
+  "Ready To Ship": "Shipped",
+  Shipped: "Delivered",
+};
+const CANCELLABLE = ["Not Paid", "Ready To Ship"];
+const BADGES = { "Not Paid": "badge-warning", Delivered: "badge-success", Canceled: "badge-neutral" };
+
+const OrderCard = ({ order, isStaff, onCancel, onStatus }) => {
+  const next = NEXT_STATUS[order.status];
+  return (
+    <article className="rounded-box border border-base-300 bg-base-100 p-5">
+      <header className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 className="font-semibold">Order {order.id.slice(0, 8)}</h2>
+          <p className="text-sm text-base-content/70">Placed on {formatDate(order.created_at)}</p>
+        </div>
+        <span className={`badge ${BADGES[order.status] ?? "badge-info"}`}>{order.status}</span>
+      </header>
+      <ul className="my-4 divide-y divide-base-300 border-y border-base-300">
+        {order.items.map((item) => (
+          <li key={item.id} className="flex justify-between gap-4 py-2">
+            <span>
+              {item.quantity} × {item.product.name}
+            </span>
+            <span>{formatMoney(item.total_price)}</span>
+          </li>
+        ))}
+      </ul>
+      <footer className="flex flex-wrap items-center justify-between gap-3">
+        <span className="font-semibold">Total {formatMoney(order.total_price)}</span>
+        <div className="flex gap-2">
+          {CANCELLABLE.includes(order.status) && (
+            <button className="btn btn-sm" onClick={onCancel}>
+              Cancel order
+            </button>
+          )}
+          {isStaff && next && (
+            <button className="btn btn-primary btn-sm" onClick={() => onStatus(next)}>
+              Mark as {next}
+            </button>
+          )}
+        </div>
+      </footer>
+    </article>
+  );
+};
+
+export default OrderCard;

@@ -1,141 +1,92 @@
-<h1 align="center">🛒 Phimart</h1>
+# Phimart
 
+[![Backend](https://github.com/Athaher-Sayem/Phimart/actions/workflows/backend.yml/badge.svg)](https://github.com/Athaher-Sayem/Phimart/actions/workflows/backend.yml)
+[![Frontend](https://github.com/Athaher-Sayem/Phimart/actions/workflows/frontend.yml/badge.svg)](https://github.com/Athaher-Sayem/Phimart/actions/workflows/frontend.yml)
 
-Phimart is a robust e-commerce backend API built with Django and Django REST Framework. It provides a solid foundation for an online marketplace, featuring product management, order processing, user authentication, and image handling, with a production-ready configuration for deployment.
+An online shop with a Django REST Framework API and a React storefront. Customers browse, keep a
+cart, order and follow their orders. Staff move orders from placed to delivered.
 
+![The shop page with search, filters and products](docs/shop.png)
 
-<div align="center">
- 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Python](https://img.shields.io/badge/Python-3.x-blue.svg)](https://www.python.org/)
-[![Django](https://img.shields.io/badge/Django-4.x-green.svg)](https://www.djangoproject.com/)
-[![Django REST Framework](https://img.shields.io/badge/DRF-3.x-red.svg)](https://www.django-rest-framework.org/)
-</div>
+## What it does
 
-<br />
+- **Shop:** search, filter by category and price, sort. Filters live in the URL, so they can be shared.
+- **Cart and orders:** one cart per customer, checked against stock. Orders can be cancelled until they ship.
+- **Stock that stays correct:** checkout locks the products it sells, so two people cannot buy the last item.
+- **Accounts:** email login with JWT, profile and password change.
+- **Staff:** see every order and move it forward. Products, categories and images are managed in Django admin or the API.
 
+Online payment is not built yet. Orders are recorded as "Not Paid".
 
-<hr />
+## Stack
 
-## 📑 Table of Contents
+| Part | Built with |
+|---|---|
+| API | Python 3.12, Django 6, Django REST Framework, Djoser, SimpleJWT, PostgreSQL or SQLite |
+| Storefront | React 19, Vite, Tailwind CSS, daisyUI, React Router |
+| Images | Cloudinary |
+| Tests | pytest, Playwright, GitHub Actions |
 
-- [About the Project](#-about-the-project)
-- [Key Features](#-key-features)
-- [Tech Stack](#-tech-stack)
-- [Getting Started](#-getting-started)
-  - [Prerequisites](#prerequisites)
-  - [Installation](#installation)
-- [Usage](#-usage)
-- [API Reference](#-api-reference)
-- [Contributing](#-contributing)
-- [License](#-license)
-- [Contact](#-contact)
+## Run it locally
 
-## 📖 About the Project
+You need Python 3.12 or newer and Node.js 22 or newer.
 
-**Phimart** is designed to simplify the complexities of online retail and mart management. Whether it's tracking inventory, processing user orders, or managing administrative tasks, Phimart provides a clean interface and a powerful backend to handle day-to-day e-commerce operations efficiently.
+**API**
 
-## ✨ Key Features
+```bash
+python -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
+pip install -r requirements-dev.txt
+cp .env.example .env             # then set SECRET_KEY
+python manage.py migrate
+python manage.py loaddata fixtures/product_data.json
+python manage.py createsuperuser
+python manage.py runserver
+```
 
-* **User Authentication:** Secure login and registration using JWT/OAuth.
-* **Product Management:** Add, update, delete, and categorize products effortlessly.
-* **Shopping Cart & Checkout:** Seamless cart management and secure checkout process.
-* **Order Tracking:** Real-time status updates for customer orders.
-* **Admin Dashboard:** Centralized hub for managing users, products, and sales analytics.
-* **Responsive UI:** Fully optimized for desktop, tablet, and mobile devices.
+**Storefront**, in a second terminal
 
-## 💻 Tech Stack
+```bash
+cd frontend
+npm ci
+npm run dev
+```
 
-| Category | Technology | Description |
-| :--- | :--- | :--- |
-| **Frontend** | React / Next.js | UI Framework (Update as needed) |
-| **Backend** | Node.js / Express | Server environment and framework |
-| **Database** | MongoDB / PostgreSQL | Primary data storage |
-| **Styling** | Tailwind CSS | Utility-first CSS framework |
-| **Deployment** | Vercel / Render | Cloud hosting platforms |
+Open http://localhost:5173. API docs are at http://127.0.0.1:8000/swagger/.
 
-## 🚀 Getting Started
+## Tests
 
-Follow these instructions to set up the project locally on your machine.
+```bash
+pytest                           # API
+cd frontend
+npx playwright install chromium  # first time only
+npm run e2e                      # starts the API and storefront, then shops in a real browser
+```
 
-### Prerequisites
+The last-item race test needs real row locks, so it runs only when `DATABASE_URL` points to PostgreSQL. CI does this.
 
-Ensure you have the following installed on your local development environment:
-* [Node.js](https://nodejs.org/) (v16.x or higher)
-* [npm](https://www.npmjs.com/) or [yarn](https://yarnpkg.com/)
-* Database (e.g., MongoDB local instance or URI)
+## API
 
-### Installation
+All paths start with `/api/v1`. Send the token as `Authorization: JWT <token>`.
 
-1. **Clone the repository:**
-   ```bash
-   git clone [https://github.com/Athaher-Sayem/Phimart.git](https://github.com/Athaher-Sayem/Phimart.git)
-   ```
+| Endpoint | Method | Who |
+|---|---|---|
+| `/auth/users/`, `/auth/jwt/create/` | POST | Anyone |
+| `/products/`, `/categories/` | GET | Anyone |
+| `/products/`, `/categories/`, `/products/{id}/images/` | POST, PATCH, DELETE | Staff |
+| `/products/{id}/reviews/` | GET, POST | Anyone reads, members write |
+| `/carts/` | POST | Member; returns their existing cart |
+| `/carts/{id}/items/` | GET, POST, PATCH, DELETE | Cart owner |
+| `/orders/` | GET, POST | Member sees their own, staff see all |
+| `/orders/{id}/cancel/` | POST | Owner or staff, before shipping |
+| `/orders/{id}/update_status/` | PATCH | Staff |
 
-2. **Navigate into the project directory:**
-   ```bash
-   cd Phimart
-   ```
+## How an order stays correct
 
-3. **Install dependencies:**
-   ```bash
-   npm install
-   # or
-   yarn install
-   ```
+Every order change goes through [`OrderService`](order/services.py). Checkout runs in one
+transaction: it locks the cart, locks the products in a fixed order, checks stock, then writes the
+order. Status only moves forward, and cancelling puts stock back once.
 
-4. **Set up environment variables:**
-   Create a `.env` file in the root directory and add your configuration details:
-   ```env
-   PORT=5000
-   DATABASE_URI=your_database_connection_string
-   JWT_SECRET=your_jwt_secret_key
-   ```
+## License
 
-5. **Run the application:**
-   ```bash
-   npm run dev
-   # or
-   yarn dev
-   ```
-   The app will typically be running at `http://localhost:3000` or `http://localhost:5000`.
-
-## 🛠 Usage
-
-Once the application is running, you can navigate to the local host address in your browser. 
-* **Customers** can browse products, add them to the cart, and proceed to checkout.
-* **Administrators** can access the `/admin` route (ensure you have an admin account set up in your DB) to manage inventory and view sales metrics.
-
-## 🔌 API Reference
-
-If you are integrating the backend with a different client, here are some of the core endpoints:
-
-| Endpoint | Method | Auth Required | Description |
-| :--- | :---: | :---: | :--- |
-| `/api/users/login` | `POST` | No | Authenticates a user and returns a token |
-| `/api/products` | `GET` | No | Fetches all available products |
-| `/api/products/:id` | `GET` | No | Fetches a single product by ID |
-| `/api/orders` | `POST` | Yes | Creates a new customer order |
-| `/api/admin/stats` | `GET` | Yes (Admin) | Retrieves sales and user statistics |
-
-## 🤝 Contributing
-
-Contributions are what make the open-source community such an amazing place to learn, inspire, and create. Any contributions you make are **greatly appreciated**.
-
-1. Fork the Project
-2. Create your Feature Branch (`git checkout -b feature/AmazingFeature`)
-3. Commit your Changes (`git commit -m 'Add some AmazingFeature'`)
-4. Push to the Branch (`git push origin feature/AmazingFeature`)
-5. Open a Pull Request
-
-## 📜 License
-
-Distributed under the MIT License. See `LICENSE` for more information.
-
-## 📫 Contact
-
-**Athaher Sayem** * GitHub: [@Athaher-Sayem](https://github.com/Athaher-Sayem)
-* Project Link: [https://github.com/Athaher-Sayem/Phimart](https://github.com/Athaher-Sayem/Phimart)
-
----
-<p align="center">Made with ❤️ by Athaher Sayem</p>
+[MIT](LICENSE)
