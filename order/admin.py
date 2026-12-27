@@ -1,11 +1,16 @@
 from django.contrib import admin
 
-from order.models import Cart, CartItem, Order, OrderItem, Payment
+from order.models import Cart, CartItem, Coupon, Order, OrderItem, Payment
 
 
 @admin.register(Cart)
 class CartAdmin(admin.ModelAdmin):
     list_display = ["id", "user"]
+
+
+@admin.register(Coupon)
+class CouponAdmin(admin.ModelAdmin):
+    list_display = ["code", "percent", "minimum_total", "max_uses", "expires_at", "is_active"]
 
 
 class ReadOnlyAdmin(admin.ModelAdmin):

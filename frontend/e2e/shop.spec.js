@@ -80,6 +80,12 @@ test("a customer backs out of an online payment, then pays", async ({ page }) =>
   await expect(page.getByText("Enter the delivery address")).toBeVisible();
   await fillDelivery(page);
   await page.getByLabel("Card or mobile banking").check();
+  await page.getByLabel("Coupon").fill("nonsense");
+  await page.getByLabel("Coupon").press("Enter");
+  await expect(page.getByText("This coupon is not valid")).toBeVisible();
+  await page.getByLabel("Coupon").fill("welcome10");
+  await page.getByRole("button", { name: "Apply" }).click();
+  await expect(page.getByText("Coupon WELCOME10 applied")).toBeVisible();
   await page.getByRole("button", { name: "Place order" }).click();
 
   await page.getByRole("button", { name: "Go back" }).click();
@@ -88,6 +94,7 @@ test("a customer backs out of an online payment, then pays", async ({ page }) =>
   await page.getByRole("button", { name: "Pay", exact: true }).click();
   await expect(page.getByText("Your payment is confirmed")).toBeVisible();
   await expect(page.getByText("Ready To Ship")).toBeVisible();
+  await expect(page.getByText("Discount")).toBeVisible();
   await expect(page.getByRole("button", { name: /Pay now|Cancel order/ })).toHaveCount(0);
 });
 
@@ -163,6 +170,17 @@ test("staff add a product, sell it and see the sale", async ({ page }) => {
   }
   await expect(order.getByText("Paid in cash")).toBeVisible();
 
+  await order.getByRole("link", { name }).click();
+  await page.getByLabel("Your rating").selectOption("4");
+  await page.getByLabel("Your review").fill("Bright and quiet.");
+  await page.getByRole("button", { name: "Post review" }).click();
+  await expect(page.getByText("Bright and quiet.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Post review" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Save to wishlist" }).click();
+  await expect(page.getByRole("button", { name: "Remove from wishlist" })).toBeVisible();
+  await page.getByRole("link", { name: "Account" }).click();
+  await page.getByRole("link", { name: "Wishlist" }).click();
+  await expect(page.getByRole("heading", { name })).toBeVisible();
   await page.getByRole("link", { name: "Overview" }).click();
   await expect(page.getByText(name).first()).toBeVisible();
   await page.getByText("Show as a table").click();

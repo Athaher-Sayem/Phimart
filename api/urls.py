@@ -4,13 +4,21 @@ from rest_framework_nested import routers
 from order.views import (
     CartitemViewSet,
     CartViewSet,
+    CouponCheckView,
     OrderViewSet,
     PaymentIPNView,
     PaymentOptionsView,
     PaymentReturnView,
     SalesReportView,
 )
-from product.views import CategoryViewSet, ProductImageViewSet, ProductViewSet, ReviewViewSet
+from product.views import (
+    CategoryViewSet,
+    ProductImageViewSet,
+    ProductViewSet,
+    ReviewViewSet,
+    WishlistItemView,
+    WishlistView,
+)
 
 router = routers.DefaultRouter()
 router.register('products',ProductViewSet, basename='products')
@@ -30,6 +38,9 @@ urlpatterns = [
     path('', include(router.urls)),
     path('', include(product_router.urls)),
     path('', include(cart_router.urls)),
+    path('wishlist/', WishlistView.as_view(), name='wishlist'),
+    path('wishlist/<int:product_id>/', WishlistItemView.as_view(), name='wishlist-item'),
+    path('coupons/check/', CouponCheckView.as_view(), name='coupon-check'),
     path('reports/sales/', SalesReportView.as_view(), name='sales-report'),
     path('payments/options/', PaymentOptionsView.as_view(), name='payment-options'),
     path('payments/ipn/', PaymentIPNView.as_view(), name='payment-ipn'),

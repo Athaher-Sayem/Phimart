@@ -2,11 +2,12 @@ import { useCallback, useEffect, useState } from "react";
 import { apiError } from "../lib/format";
 import apiClient from "../services/api-client";
 
-/** Load a URL and keep its loading and error state. Late answers to old URLs are ignored. */
+/** Load a URL and keep its loading and error state. A null URL loads nothing. */
 const useApi = (url) => {
   const [result, setResult] = useState({ url: null, data: null, error: "" });
 
   useEffect(() => {
+    if (!url) return;
     const controller = new AbortController();
     apiClient
       .get(url, { signal: controller.signal })
@@ -25,7 +26,7 @@ const useApi = (url) => {
     []
   );
   const loading = result.url !== url;
-  return { data: result.data, error: loading ? "" : result.error, loading, setData };
+  return { data: url ? result.data : null, error: loading ? "" : result.error, loading, setData };
 };
 
 export default useApi;

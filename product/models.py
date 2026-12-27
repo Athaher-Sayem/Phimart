@@ -45,8 +45,16 @@ class Review(models.Model):
 
 
 
-# #step to build an api
-# 1.ready the model
-# 2.make a serializer 
-# 3. create viewset
-# 4. set routers
+class WishlistItem(models.Model):
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="wishlist")
+    product = models.ForeignKey(Product, on_delete=models.CASCADE)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["user", "product"], name="one_wish_per_product")
+        ]
+
+    def __str__(self):
+        return f"{self.product} wished by {self.user}"

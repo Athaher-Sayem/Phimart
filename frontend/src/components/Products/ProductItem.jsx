@@ -1,5 +1,6 @@
 import { Link } from "react-router";
 import { formatMoney } from "../../lib/format";
+import Rating from "../Rating";
 import ProductPhoto from "./ProductPhoto";
 
 const ProductItem = ({ product }) => (
@@ -10,6 +11,7 @@ const ProductItem = ({ product }) => (
     <ProductPhoto product={product} className="aspect-[4/3] w-full" />
     <div className="p-4">
       <h3 className="font-semibold group-hover:underline">{product.name}</h3>
+      {product.review_count > 0 && <Rating value={product.rating} count={product.review_count} />}
       <div className="mt-2 flex items-baseline justify-between">
         <span className="text-lg font-bold">{formatMoney(product.price)}</span>
         {product.stock === 0 && <span className="text-sm text-error">Sold out</span>}

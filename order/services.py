@@ -2,6 +2,7 @@ from django.db import transaction
 from django.utils import timezone
 from rest_framework.exceptions import PermissionDenied, ValidationError
 
+from order.coupons import discount_for, find_coupon
 from order.models import Cart, Order, OrderItem
 from product.models import Product
 
@@ -25,7 +26,7 @@ class OrderService:
 
     @classmethod
     @transaction.atomic
-    def create_order(cls, user_id, cart_id, **delivery):
+    def create_order(cls, user_id, cart_id, coupon_code="", **delivery):
         cart = Cart.objects.select_for_update().filter(pk=cart_id, user_id=user_id).first()
         if cart is None:
             raise ValidationError({"cart_id": ["No cart found with this cart id"]})
@@ -52,9 +53,16 @@ class OrderService:
                 )
             )
 
+        subtotal = sum(item.total_price for item in order_items)
+        coupon, discount = None, 0
+        if coupon_code:
+            coupon = find_coupon(coupon_code, user_id, subtotal, lock=True)
+            discount = discount_for(coupon, subtotal)
         order = Order.objects.create(
             user_id=user_id,
-            total_price=sum(item.total_price for item in order_items),
+            coupon=coupon,
+            discount=discount,
+            total_price=subtotal - discount,
             **delivery,
         )
         for item in order_items:

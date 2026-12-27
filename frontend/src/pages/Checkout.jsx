@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { Link, useNavigate } from "react-router";
+import CouponField from "../components/Cart/CouponField";
 import ErrorAlert from "../components/ErrorAlert";
 import Field from "../components/Field";
 import Loading from "../components/Loading";
@@ -15,6 +16,7 @@ const Checkout = () => {
   const { cart, placeOrder } = useCartContext();
   const { data: options, loading } = useApi("/payments/options/");
   const [error, setError] = useState("");
+  const [coupon, setCoupon] = useState(null);
   const [leaving, setLeaving] = useState(false);
   const navigate = useNavigate();
   const { register, handleSubmit, formState } = useForm({
@@ -31,7 +33,7 @@ const Checkout = () => {
     setLeaving(true);
     let order;
     try {
-      order = await placeOrder(details);
+      order = await placeOrder({ ...details, coupon_code: coupon?.code ?? "" });
     } catch (failure) {
       setError(apiError(failure));
       setLeaving(false);
@@ -97,9 +99,16 @@ const Checkout = () => {
             </label>
           )}
         </fieldset>
+        <CouponField applied={coupon} onChange={setCoupon} />
+        {coupon && (
+          <p className="flex justify-between">
+            <span>Discount</span>
+            <span>-{formatMoney(coupon.discount)}</span>
+          </p>
+        )}
         <p className="flex justify-between border-t border-base-300 pt-4 text-lg font-semibold">
           <span>Total</span>
-          <span>{formatMoney(cart.total_price)}</span>
+          <span>{formatMoney(coupon ? coupon.total : cart.total_price)}</span>
         </p>
         <button className="btn btn-primary w-full" disabled={isSubmitting}>
           {isSubmitting ? "Placing order..." : "Place order"}

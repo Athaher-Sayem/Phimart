@@ -1,3 +1,4 @@
+import { Link } from "react-router";
 import { formatDate, formatMoney } from "../../lib/format";
 
 // Mirrors OrderService.NEXT_STATUSES in the API, which has the final say.
@@ -33,11 +34,20 @@ const OrderCard = ({ order, isStaff, onPay, onCancel, onStatus }) => {
         {order.items.map((item) => (
           <li key={item.id} className="flex justify-between gap-4 py-2">
             <span>
-              {item.quantity} × {item.product.name}
+              {item.quantity} ×{" "}
+              <Link to={`/shop/${item.product.id}`} className="hover:underline">
+                {item.product.name}
+              </Link>
             </span>
             <span>{formatMoney(item.total_price)}</span>
           </li>
         ))}
+        {Number(order.discount) > 0 && (
+          <li className="flex justify-between gap-4 py-2">
+            <span>Discount</span>
+            <span>-{formatMoney(order.discount)}</span>
+          </li>
+        )}
       </ul>
       <p className="mb-4 text-sm text-base-content/70">
         {paymentNote(order)}. Deliver to {order.shipping_address}, phone {order.phone_number}

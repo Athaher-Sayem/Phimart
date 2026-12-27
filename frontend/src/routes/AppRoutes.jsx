@@ -17,6 +17,7 @@ import ProductEditor from "../pages/ProductEditor";
 import ProductDetail from "../pages/ProductDetail";
 import Profile from "../pages/Profile";
 import Register from "../pages/Register";
+import Wishlist from "../pages/Wishlist";
 import Shop from "../components/Shop/ShopPage";
 
 const AppRoutes = () => (
@@ -42,6 +43,7 @@ const AppRoutes = () => (
       <Route index element={<Dashboard />} />
       <Route path="profile" element={<Profile />} />
       <Route path="cart" element={<Cart />} />
+      <Route path="wishlist" element={<Wishlist />} />
       <Route path="checkout" element={<Checkout />} />
       <Route path="orders" element={<Orders />} />
       <Route element={<StaffRoute />}>
