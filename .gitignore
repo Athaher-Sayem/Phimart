@@ -3,3 +3,7 @@ token.json
 db.sqlite3
 .phi_env
 .env
+.venv/
+staticfiles/
+.pytest_cache/
+.ruff_cache/

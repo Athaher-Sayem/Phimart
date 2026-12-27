@@ -1,8 +1,11 @@
-from django.db import models
-from users.models import User
-from product.models import Product
 from uuid import uuid4
+
 from django.core.validators import MinValueValidator
+from django.db import models
+
+from product.models import Product
+from users.models import User
+
 # Create your models here.
 
 
@@ -58,7 +61,7 @@ class Order(models.Model):
 class OrderItem(models.Model):
     order = models.ForeignKey(
         Order, on_delete=models.CASCADE, related_name="items")
-    product = models.ForeignKey(Product, on_delete=models.CASCADE)
+    product = models.ForeignKey(Product, on_delete=models.PROTECT)
     quantity = models.PositiveIntegerField()
     price = models.DecimalField(max_digits=10, decimal_places=2)
     total_price = models.DecimalField(max_digits=10, decimal_places=2)

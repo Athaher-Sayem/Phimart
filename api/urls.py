@@ -1,11 +1,8 @@
-from django.urls import path,include
-from rest_framework.routers import SimpleRouter,DefaultRouter
-from product.views import ProductViewSet,CategoryViewSet,ReviewViewSet,ProductImageViewSet
-from order.views import CartViewSet,CartitemViewSet,OrderViewSet
+from django.urls import include, path
 from rest_framework_nested import routers
 
-
-
+from order.views import CartitemViewSet, CartViewSet, OrderViewSet
+from product.views import CategoryViewSet, ProductImageViewSet, ProductViewSet, ReviewViewSet
 
 router = routers.DefaultRouter()
 router.register('products',ProductViewSet, basename='products')
@@ -20,7 +17,6 @@ product_router.register('images', ProductImageViewSet, basename='product-images'
 
 cart_router = routers.NestedDefaultRouter(router , 'carts', lookup='cart' )
 cart_router.register('items', CartitemViewSet , basename='cart-item')
-# urlpatterns = router.urls
 
 urlpatterns = [
     path('', include(router.urls)),

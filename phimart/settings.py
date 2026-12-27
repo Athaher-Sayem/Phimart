@@ -1,9 +1,11 @@
 
 
-from pathlib import Path
 from datetime import timedelta
-from decouple import config
+from pathlib import Path
+
 import cloudinary
+import dj_database_url
+from decouple import Csv, config
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -13,12 +15,17 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/6.0/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = "django-insecure-6bbq2=*x8uv5(@easjpxgxs&g_2q5_$6rvw(2-ky%fy^3w)cmg"
+SECRET_KEY = config("SECRET_KEY")
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = False
+DEBUG = config("DEBUG", default=False, cast=bool)
 
-ALLOWED_HOSTS = [".vercel.app", '127.0.0.1']
+if not DEBUG:
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+
+ALLOWED_HOSTS = config("ALLOWED_HOSTS", default="127.0.0.1,localhost", cast=Csv())
 
 AUTH_USER_MODEL = 'users.User'
 
@@ -59,13 +66,10 @@ MIDDLEWARE = [
 ]
 
 
-CORS_ALLOW_ALL_ORIGINS = True
+CORS_ALLOWED_ORIGINS = config(
+    "CORS_ALLOWED_ORIGINS", default="http://localhost:5173,http://127.0.0.1:5173", cast=Csv()
+)
 
-INTERNAL_IPS = [
-    # ...
-    "127.0.0.1",
-    # ...
-]
 
 ROOT_URLCONF = "phimart.urls"
 
@@ -84,46 +88,23 @@ TEMPLATES = [
     },
 ]
 
-# WSGI_APPLICATION = "phimart.wsgi.app"
 WSGI_APPLICATION = "phimart.wsgi.application"
 
-# Database
-# https://docs.djangoproject.com/en/6.0/ref/settings/#databases
-
-# DATABASES = {
-#     "default": {
-#         "ENGINE": "django.db.backends.sqlite3",
-#         "NAME": BASE_DIR / "db.sqlite3",
-#     }
-# }
+# SQLite for a quick local start; set DATABASE_URL to PostgreSQL everywhere else.
 DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / "db.sqlite3",
-    }
+    "default": dj_database_url.parse(
+        config("DATABASE_URL", default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}"), conn_max_age=60
+    )
 }
-# DATABASES = {
-#     'default': {
-#         'ENGINE': 'django.db.backends.postgresql',
-#         'NAME': config('dbname'),
-#         'USER': config('user'),
-#         'PASSWORD': config('password'),
-#         'HOST': config('host'),
-#         'PORT': config('port')
-#     }
-# }
-
 
 # Configuration for cloudinary storage
 cloudinary.config(
-    cloud_name=config('cloud_name'),
-    api_key=config('cloudinary_api_key'),
-    api_secret=config('api_secret'),
+    cloud_name=config('cloud_name', default=''),
+    api_key=config('cloudinary_api_key', default=''),
+    api_secret=config('api_secret', default=''),
     secure=True
 )
 
-# Media storage setting
-DEFAULT_FILE_STORAGE = 'cloudinary_storage.storage.MediaCloudinaryStorage'
 
 # Password validation
 # https://docs.djangoproject.com/en/6.0/ref/settings/#auth-password-validators
@@ -156,39 +137,25 @@ USE_I18N = True
 USE_TZ = True
 
 
-# Static files (CSS, JavaScript, Images)
+# Static files
 # https://docs.djangoproject.com/en/6.0/howto/static-files/
-
-# STATIC_URL = "static/"
-# MEDIA_URL = '/media/'
-# MEDIA_ROOT = BASE_DIR / 'media'
-
-# STATIC_ROOT = BASE_DIR / "staticfiles"
-
-# Static files (CSS, JavaScript, Images)
-# https://docs.djangoproject.com/en/5.1/howto/static-files/
-
-STATIC_URL = 'static/'
-MEDIA_URL = '/media/'
-MEDIA_ROOT = BASE_DIR / 'media'
-
+STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
-# STATIC_FILES_DIR = BASE_DIR / 'static'
-STATICFILES_STORAGE = "whitenoise.storage.CompressedStaticFilesStorage"
-
-
+MEDIA_URL = "/media/"
+MEDIA_ROOT = BASE_DIR / "media"
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {"BACKEND": "whitenoise.storage.CompressedStaticFilesStorage"},
+}
+# Serve admin and API docs assets even where collectstatic does not run.
+WHITENOISE_USE_FINDERS = True
 
 REST_FRAMEWORK ={
     'COERCE_DECIMAL_TO_STRING':False,
-    # 'DEFAULT_PAGINATION_CLASS':'rest_framework.pagination.PageNumberPagination',
-    # 'PAGE_SIZE':10,
     'DEFAULT_AUTHENTICATION_CLASSES': (
         'rest_framework_simplejwt.authentication.JWTAuthentication',
        
     ),
-    #  'DEFAULT_PERMISSION_CLASSES': [
-    #     'rest_framework.permissions.IsAuthenticated',
-    # ]
 }
 
 
@@ -198,8 +165,8 @@ SIMPLE_JWT = {
 }
 
 DJOSER = {
-    'EMAIL_FRONTEND_PROTOCOL': config('FRONTEND_PROTOCOL'),
-    'EMAIL_FRONTEND_DOMAIN': config('FRONTEND_DOMAIN'),
+    'EMAIL_FRONTEND_PROTOCOL': config('FRONTEND_PROTOCOL', default='http'),
+    'EMAIL_FRONTEND_DOMAIN': config('FRONTEND_DOMAIN', default='localhost:5173'),
     'EMAIL_FRONTEND_SITE_NAME': 'PhiMart',
     'SERIALIZERS': {
         'user_create': 'users.serializers.UserCreateSerializer',
