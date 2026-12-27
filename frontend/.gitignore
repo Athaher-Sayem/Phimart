@@ -8,8 +8,11 @@ pnpm-debug.log*
 lerna-debug.log*
 
 node_modules
+.env
 dist
 dist-ssr
+test-results
+playwright-report
 *.local
 
 # Editor directories and files

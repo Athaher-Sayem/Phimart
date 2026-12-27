@@ -1,40 +1,35 @@
-import { useState } from "react";
-import Navbar from "../components/Dashboard/Navbar";
-import Sidebar from "../components/Dashboard/Sidebar";
-import { Outlet } from "react-router";
+import { NavLink, Outlet } from "react-router";
+import useAuthContext from "../hooks/useAuthContext";
+import Navbar from "./Navbar";
 
 const DashboardLayout = () => {
-  console.log("📊 DashboardLayout rendering!");
-  const [sidebarOpen, setSidebarOpen] = useState(false);
-
-  const toggleSidebar = () => {
-    setSidebarOpen(!sidebarOpen);
-  };
-
+  const { user } = useAuthContext();
+  const links = [
+    ["/dashboard", "Overview"],
+    ["/dashboard/orders", user.is_staff ? "All orders" : "Orders"],
+    ["/dashboard/cart", "Cart"],
+    ["/dashboard/profile", "Profile"],
+  ];
   return (
-    <div className="drawer lg:drawer-open">
-      {/* Mobile drawer checkbox */}
-      <input
-        id="drawer-toggle"
-        type="checkbox"
-        className="drawer-toggle"
-        checked={sidebarOpen}
-        onChange={toggleSidebar}
-      />
-
-      {/* Page content */}
-      <div className="drawer-content flex flex-col">
-        {/* Navbar */}
-        <Navbar sidebarOpen={sidebarOpen} />
-
-        {/* Main content */}
-        <main className="p-6">
-          <Outlet />
-        </main>
-      </div>
-
-      {/* Sidebar */}
-      <Sidebar />
+    <div className="flex min-h-screen flex-col">
+      <Navbar />
+      <nav className="border-b border-base-300" aria-label="Account">
+        <div className="mx-auto flex max-w-7xl gap-1 overflow-x-auto px-4 py-2">
+          {links.map(([to, label]) => (
+            <NavLink
+              key={to}
+              to={to}
+              end
+              className={({ isActive }) => `btn btn-sm ${isActive ? "btn-active" : "btn-ghost"}`}
+            >
+              {label}
+            </NavLink>
+          ))}
+        </div>
+      </nav>
+      <main className="grow px-4 py-8">
+        <Outlet />
+      </main>
     </div>
   );
 };

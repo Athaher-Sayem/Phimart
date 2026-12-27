@@ -1,3 +1,4 @@
+import cloudinary
 import pytest
 from rest_framework.test import APIClient
 
@@ -22,6 +23,12 @@ def test_only_staff_can_change_product_images(who, status, image, product, reque
     client = client_for(request.getfixturevalue(who)) if who else APIClient()
     assert client.delete(f"/api/v1/products/{product.id}/images/{image.id}/").status_code == status
     assert ProductImage.objects.count() == 1
+
+
+def test_images_are_returned_as_full_urls(image, product):
+    cloudinary.config(cloud_name="demo-cloud")
+    url = APIClient().get(f"/api/v1/products/{product.id}/").data["images"][0]["image"]
+    assert url == "https://res.cloudinary.com/demo-cloud/image/upload/v1/sample.jpg"
 
 
 def test_customer_cannot_change_products(alice, product):

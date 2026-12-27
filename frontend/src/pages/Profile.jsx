@@ -1,79 +1,95 @@
+import { useState } from "react";
 import { useForm } from "react-hook-form";
-import ProfileForm from "../components/Dashboard/Profile/ProfileForm";
-import { useEffect, useState } from "react";
-import ProfileButtons from "../components/Dashboard/Profile/ProfileButtons";
-import PasswordChangeForm from "../components/Dashboard/Profile/PasswordChangeForm";
+import ErrorAlert from "../components/ErrorAlert";
+import Field from "../components/Field";
 import useAuthContext from "../hooks/useAuthContext";
-import ErroAlert from "../components/ErroAlert";
+
+const FormSection = ({ title, button, done, save, onSaved, defaultValues, children }) => {
+  const form = useForm({ defaultValues });
+  const [result, setResult] = useState(null);
+  const onSubmit = async (data) => {
+    const outcome = await save(data);
+    setResult(outcome);
+    if (outcome.success) onSaved?.(form);
+  };
+  return (
+    <section>
+      <h2 className="mb-4 text-lg font-semibold">{title}</h2>
+      <form className="space-y-4" onSubmit={form.handleSubmit(onSubmit)} noValidate>
+        {children(form)}
+        <ErrorAlert error={result?.message} />
+        {result?.success && (
+          <div role="status" className="alert alert-success alert-soft">
+            {done}
+          </div>
+        )}
+        <button className="btn btn-primary" disabled={form.formState.isSubmitting}>
+          {button}
+        </button>
+      </form>
+    </section>
+  );
+};
 
 const Profile = () => {
-  const [isEditing, setIsEditing] = useState(false);
-  const { user, updateUserProfile, changePassword, errorMsg } =
-    useAuthContext();
-  const {
-    register,
-    handleSubmit,
-    watch,
-    setValue,
-
-    formState: { errors, isSubmitting },
-  } = useForm();
-
-  useEffect(() => {
-    Object.keys(user).forEach((key) => setValue(key, user[key]));
-  }, [user, setValue]);
-
-  const onSubmit = async (data) => {
-    console.log(data);
-    try {
-      // Profile update
-      const profilePayload = {
-        first_name: data.first_name,
-        last_name: data.last_name,
-        address: data.address,
-        phone_number: data.phone_number,
-      };
-
-      await updateUserProfile(profilePayload);
-      // Password Change
-      if (data.current_password && data.new_password) {
-        await changePassword({
-          current_password: data.current_password,
-          new_password: data.new_password,
-        });
-      }
-    } catch (error) {
-      console.log(error);
-    }
-  };
-
+  const { user, updateUserProfile, changePassword } = useAuthContext();
+  const { first_name, last_name, address, phone_number } = user;
   return (
-    <div className="card w-full max-w-2xl mx-auto bg-base-100 shadow-xl">
-      <div className="card-body">
-        {errorMsg && <ErroAlert error={errorMsg} />}
-        <h2 className="card-title text-2xl mb-4">Profile Information</h2>
-
-        <form onSubmit={handleSubmit(onSubmit)}>
-          <ProfileForm
-            register={register}
-            errors={errors}
-            isEditing={isEditing}
-          />
-
-          <PasswordChangeForm
-            errors={errors}
-            register={register}
-            isEditing={isEditing}
-            watch={watch}
-          />
-
-          <ProfileButtons
-            isEditing={isEditing}
-            setIsEditing={setIsEditing}
-            isSubmitting={isSubmitting}
-          />
-        </form>
-      </div>
+    <div className="mx-auto max-w-xl space-y-12">
+      <h1 className="text-2xl font-bold">Your profile</h1>
+      <FormSection
+        title="Details"
+        button="Save details"
+        done="Your details are saved."
+        save={updateUserProfile}
+        defaultValues={{ first_name, last_name, address: address ?? "", phone_number: phone_number ?? "" }}
+      >
+        {({ register, formState: { errors } }) => (
+          <>
+            <Field
+              id="first_name"
+              label="First name"
+              error={errors.first_name}
+              {...register("first_name", { required: "Enter your first name" })}
+            />
+            <Field id="last_name" label="Last name" {...register("last_name")} />
+            <Field id="address" label="Address" {...register("address")} />
+            <Field id="phone_number" label="Phone number" type="tel" {...register("phone_number")} />
+          </>
+        )}
+      </FormSection>
+      <FormSection
+        title="Password"
+        button="Change password"
+        done="Your password is changed."
+        save={changePassword}
+        onSaved={(form) => form.reset()}
+        defaultValues={{ current_password: "", new_password: "" }}
+      >
+        {({ register, formState: { errors } }) => (
+          <>
+            <Field
+              id="current_password"
+              label="Current password"
+              type="password"
+              autoComplete="current-password"
+              error={errors.current_password}
+              {...register("current_password", { required: "Enter your current password" })}
+            />
+            <Field
+              id="new_password"
+              label="New password"
+              type="password"
+              autoComplete="new-password"
+              error={errors.new_password}
+              {...register("new_password", {
+                required: "Choose a new password",
+                minLength: { value: 8, message: "Use at least 8 characters" },
+              })}
+            />
+          </>
+        )}
+      </FormSection>
     </div>
   );
 };

@@ -1,51 +1,46 @@
 import { Route, Routes } from "react-router";
-import About from "../pages/About";
-import MainLayout from "../layouts/MainLayout";
-import Home from "../pages/Home";
-import Shop from "../pages/Shop";
-import Login from "../pages/Login";
-import Register from "../pages/Register";
-import Dashboard from "../pages/Dashboard";
-import PrivateRoute from "../Components/PrivateRoute";
-import ActivateAccount from "../Components/Registration/ActivateAccount";
+import PrivateRoute from "../components/PrivateRoute";
+import ActivateAccount from "../components/Registration/ActivateAccount";
 import DashboardLayout from "../layouts/DashboardLayout";
+import MainLayout from "../layouts/MainLayout";
+import About from "../pages/About";
+import Cart from "../pages/Cart";
+import Dashboard from "../pages/Dashboard";
+import Home from "../pages/Home";
+import Login from "../pages/Login";
+import NotFound from "../pages/NotFound";
+import Orders from "../pages/Orders";
+import ProductDetail from "../pages/ProductDetail";
 import Profile from "../pages/Profile";
+import Register from "../pages/Register";
+import Shop from "../components/Shop/ShopPage";
 
-// Debug wrapper
-const PrivateRouteDebug = ({ children }) => {
-  console.log("🎯 PrivateRouteDebug wrapper called with children:", children);
-  return <PrivateRoute>{children}</PrivateRoute>;
-};
-
-const AppRoutes = () => {
-  console.log("🛣️ AppRoutes rendering");
-  console.log("🛣️ About to render Routes...");
-  return (
-    <Routes>
-      {/* Public Routes  */}
-
-      <Route element={<MainLayout />}>
-        <Route path="/" element={<Home />} />
-        <Route path="about" element={<About />} />
-        <Route path="shop" element={<Shop />} />
-        <Route path="login" element={<Login />} />
-        <Route path="register" element={<Register />} />
-        <Route path="activate/:uid/:token" element={<ActivateAccount />} />
-      </Route>
-      {/* Private Routes  */}
-      <Route
-        path="dashboard"
-        element={
-          <PrivateRouteDebug>
-            <DashboardLayout />
-          </PrivateRouteDebug>
-        }
-      >
-        <Route index element={<Dashboard />} />
-        <Route path="profile" element={<Profile />} />
-      </Route>
-    </Routes>
-  );
-};
+const AppRoutes = () => (
+  <Routes>
+    <Route element={<MainLayout />}>
+      <Route path="/" element={<Home />} />
+      <Route path="about" element={<About />} />
+      <Route path="shop" element={<Shop />} />
+      <Route path="shop/:productId" element={<ProductDetail />} />
+      <Route path="login" element={<Login />} />
+      <Route path="register" element={<Register />} />
+      <Route path="activate/:uid/:token" element={<ActivateAccount />} />
+      <Route path="*" element={<NotFound />} />
+    </Route>
+    <Route
+      path="dashboard"
+      element={
+        <PrivateRoute>
+          <DashboardLayout />
+        </PrivateRoute>
+      }
+    >
+      <Route index element={<Dashboard />} />
+      <Route path="profile" element={<Profile />} />
+      <Route path="cart" element={<Cart />} />
+      <Route path="orders" element={<Orders />} />
+    </Route>
+  </Routes>
+);
 
 export default AppRoutes;

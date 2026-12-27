@@ -1,109 +1,60 @@
-import { useForm } from "react-hook-form";
-import { Link, useNavigate } from "react-router";
-import useAuthContext from "../hooks/useAuthContext";
-import ErroAlert from "../components/ErroAlert";
 import { useState } from "react";
+import { useForm } from "react-hook-form";
+import { Link, useLocation, useNavigate } from "react-router";
+import ErrorAlert from "../components/ErrorAlert";
+import Field from "../components/Field";
+import useAuthContext from "../hooks/useAuthContext";
 
 const Login = () => {
-  const {
-    register,
-    handleSubmit,
-    formState: { errors },
-  } = useForm();
-
+  const { register, handleSubmit, formState } = useForm();
+  const { errors, isSubmitting } = formState;
+  const { loginUser } = useAuthContext();
+  const [error, setError] = useState("");
+  const { state } = useLocation();
   const navigate = useNavigate();
 
-  const { errorMsg, loginUser } = useAuthContext();
-  const [loading, setLoading] = useState(false);
-
-  const onSubmit = async (data) => {
-    console.log("🔐 Login form submitted with data:", data);
-    setLoading(true);
-    try {
-      console.log("📤 Calling loginUser...");
-      await loginUser(data);
-      console.log("✅ loginUser completed, navigating to dashboard...");
-      console.log("🔄 Current URL before navigate:", window.location.href);
-      navigate("/dashboard");
-      console.log("🔄 Current URL after navigate:", window.location.href);
-      console.log("🔄 Navigate called (should redirect shortly)");
-    } catch (error) {
-      console.log("❌ Login Failed", error);
-    } finally {
-      setLoading(false);
-    }
+  const onSubmit = async (credentials) => {
+    const result = await loginUser(credentials);
+    if (result.success) navigate(state?.from ?? "/dashboard", { replace: true });
+    else setError(result.message);
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center px-4 py-12 bg-base-200">
-      <div className="card w-full max-w-md bg-base-100 shadow-xl">
-        <div className="card-body">
-          {errorMsg && <ErroAlert error={errorMsg} />}
-          <h2 className="card-title text-2xl font-bold">Sign in</h2>
-          <p className="text-base-content/70">
-            Enter your email and password to access your account
-          </p>
-
-          <form className="space-y-4 mt-4" onSubmit={handleSubmit(onSubmit)}>
-            <div className="form-control">
-              <label className="label" htmlFor="email">
-                <span className="label-text">Email</span>
-              </label>
-              <input
-                id="email"
-                type="email"
-                placeholder="name@example.com"
-                className={`input input-bordered w-full ${
-                  errors.email ? "input-error" : ""
-                }`}
-                {...register("email", { required: "Email is required" })}
-              />
-              {errors.email && (
-                <span className="label-text-alt text-error">
-                  {errors.email.message}
-                </span>
-              )}
-            </div>
-
-            <div className="form-control">
-              <label className="label" htmlFor="password">
-                <span className="label-text">Password</span>
-              </label>
-              <input
-                id="password"
-                type="password"
-                placeholder="••••••••"
-                className={`input input-bordered w-full ${
-                  errors.email ? "input-error" : ""
-                }`}
-                {...register("password", { required: "Password is required" })}
-              />
-              {errors.password && (
-                <span className="label-text-alt text-error">
-                  {errors.password.message}
-                </span>
-              )}
-            </div>
-
-            <button
-              type="submit"
-              className="btn btn-primary w-full"
-              disabled={loading}
-            >
-              {loading ? "Logging In..." : "Login"}
-            </button>
-          </form>
-
-          <div className="text-center mt-4">
-            <p className="text-base-content/70">
-              Don&apos;t have an account?{" "}
-              <Link to="/register" className="link link-primary">
-                Sign up
-              </Link>
-            </p>
-          </div>
+    <div className="mx-auto max-w-md px-4 py-16">
+      <h1 className="mb-6 text-2xl font-bold">Log in</h1>
+      {state?.registered && !error && (
+        <div role="status" className="alert alert-success alert-soft mb-4">
+          Your account is ready. Log in to continue.
         </div>
-      </div>
+      )}
+      <ErrorAlert error={error} />
+      <form className="mt-4 space-y-4" onSubmit={handleSubmit(onSubmit)} noValidate>
+        <Field
+          id="email"
+          label="Email"
+          type="email"
+          autoComplete="email"
+          error={errors.email}
+          {...register("email", { required: "Enter your email" })}
+        />
+        <Field
+          id="password"
+          label="Password"
+          type="password"
+          autoComplete="current-password"
+          error={errors.password}
+          {...register("password", { required: "Enter your password" })}
+        />
+        <button type="submit" className="btn btn-primary w-full" disabled={isSubmitting}>
+          {isSubmitting ? "Logging in..." : "Log in"}
+        </button>
+      </form>
+      <p className="mt-6">
+        New to Phimart?{" "}
+        <Link to="/register" state={{ from: state?.from }} className="link">
+          Create an account
+        </Link>
+      </p>
     </div>
   );
 };
