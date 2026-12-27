@@ -2,9 +2,10 @@ from django.conf import settings
 from django.http import HttpResponseRedirect
 from django.shortcuts import get_object_or_404
 from django.urls import reverse
+from django.utils.crypto import constant_time_compare
 from rest_framework import status
 from rest_framework.decorators import action
-from rest_framework.exceptions import ValidationError
+from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.mixins import (
     CreateModelMixin,
     DestroyModelMixin,
@@ -200,3 +201,18 @@ class PaymentReturnView(APIView):
         return HttpResponseRedirect(
             f"{settings.FRONTEND_URL}/dashboard/orders?payment={outcome}", status=303
         )
+
+
+class ReleaseUnpaidOrdersView(APIView):
+    """Called once a day by Vercel Cron, which sends CRON_SECRET as a bearer token."""
+
+    authentication_classes = []
+    permission_classes = []
+    swagger_schema = None
+
+    def get(self, request):
+        expected = f"Bearer {settings.CRON_SECRET}"
+        given = request.headers.get("Authorization", "")
+        if not settings.CRON_SECRET or not constant_time_compare(given, expected):
+            raise PermissionDenied
+        return Response({"released": OrderService.release_all_unpaid()})

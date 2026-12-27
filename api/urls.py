@@ -9,6 +9,7 @@ from order.views import (
     PaymentIPNView,
     PaymentOptionsView,
     PaymentReturnView,
+    ReleaseUnpaidOrdersView,
     SalesReportView,
 )
 from product.views import (
@@ -42,6 +43,7 @@ urlpatterns = [
     path('wishlist/<int:product_id>/', WishlistItemView.as_view(), name='wishlist-item'),
     path('coupons/check/', CouponCheckView.as_view(), name='coupon-check'),
     path('reports/sales/', SalesReportView.as_view(), name='sales-report'),
+    path('cron/release-unpaid-orders/', ReleaseUnpaidOrdersView.as_view(), name='release-unpaid'),
     path('payments/options/', PaymentOptionsView.as_view(), name='payment-options'),
     path('payments/ipn/', PaymentIPNView.as_view(), name='payment-ipn'),
     path('payments/return/', PaymentReturnView.as_view(), name='payment-return'),
