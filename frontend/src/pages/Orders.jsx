@@ -1,18 +1,26 @@
 import { useState } from "react";
-import { Link, useLocation } from "react-router";
+import { Link, useLocation, useSearchParams } from "react-router";
 import ErrorAlert from "../components/ErrorAlert";
 import Loading from "../components/Loading";
 import OrderCard from "../components/Orders/OrderCard";
 import useApi from "../hooks/useApi";
 import useAuthContext from "../hooks/useAuthContext";
 import { apiError } from "../lib/format";
-import apiClient from "../services/api-client";
+import apiClient, { openPaymentPage } from "../services/api-client";
+
+const PAYMENT_NOTES = {
+  paid: ["alert-success", "Thank you. Your payment is confirmed."],
+  unpaid: ["alert-warning", "The payment was not completed. You can try again below."],
+  checking: ["alert-info", "We are still checking your payment. Refresh this page in a minute."],
+};
 
 const Orders = () => {
   const { user } = useAuthContext();
   const { state } = useLocation();
+  const [params] = useSearchParams();
+  const note = PAYMENT_NOTES[params.get("payment")];
   const { data: orders, error, loading, setData } = useApi("/orders/");
-  const [actionError, setActionError] = useState("");
+  const [actionError, setActionError] = useState(state?.payError ?? "");
 
   const change = async (orderId, request) => {
     setActionError("");
@@ -26,6 +34,14 @@ const Orders = () => {
     }
   };
   const cancel = (id) => change(id, () => apiClient.post(`/orders/${id}/cancel/`));
+  const pay = async (id) => {
+    setActionError("");
+    try {
+      window.location.assign(await openPaymentPage(id));
+    } catch (failure) {
+      setActionError(apiError(failure));
+    }
+  };
   const setStatus = (id, status) =>
     change(id, () => apiClient.patch(`/orders/${id}/update_status/`, { status }));
 
@@ -35,6 +51,11 @@ const Orders = () => {
       {state?.placed && (
         <div role="status" className="alert alert-success alert-soft mb-6">
           Thank you. Your order has been placed.
+        </div>
+      )}
+      {note && (
+        <div role="status" className={`alert alert-soft mb-6 ${note[0]}`}>
+          {note[1]}
         </div>
       )}
       <ErrorAlert error={error || actionError} />
@@ -53,6 +74,7 @@ const Orders = () => {
             key={order.id}
             order={order}
             isStaff={user.is_staff}
+            onPay={order.user === user.id ? () => pay(order.id) : null}
             onCancel={() => cancel(order.id)}
             onStatus={(status) => setStatus(order.id, status)}
           />

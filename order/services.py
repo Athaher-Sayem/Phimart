@@ -1,4 +1,5 @@
 from django.db import transaction
+from django.utils import timezone
 from rest_framework.exceptions import PermissionDenied, ValidationError
 
 from order.models import Cart, Order, OrderItem
@@ -24,7 +25,7 @@ class OrderService:
 
     @classmethod
     @transaction.atomic
-    def create_order(cls, user_id, cart_id):
+    def create_order(cls, user_id, cart_id, **delivery):
         cart = Cart.objects.select_for_update().filter(pk=cart_id, user_id=user_id).first()
         if cart is None:
             raise ValidationError({"cart_id": ["No cart found with this cart id"]})
@@ -52,7 +53,9 @@ class OrderService:
             )
 
         order = Order.objects.create(
-            user_id=user_id, total_price=sum(item.total_price for item in order_items)
+            user_id=user_id,
+            total_price=sum(item.total_price for item in order_items),
+            **delivery,
         )
         for item in order_items:
             item.order = order
@@ -69,17 +72,38 @@ class OrderService:
             raise ValidationError(
                 {"detail": f"An order that is {order.status} cannot become {new_status}"}
             )
+        unpaid_online = order.payment_method == Order.ONLINE and not order.paid_at
+        if new_status == Order.READY_TO_SHIP and unpaid_online:
+            raise ValidationError({"detail": "This order has not been paid online yet"})
         if new_status == Order.CANCLED:
             cls._restore_stock(order)
+        if new_status == Order.DELIVERED and not order.paid_at:
+            order.paid_at = timezone.now()  # cash collected at the door
         order.status = new_status
-        order.save(update_fields=["status", "updated_at"])
+        order.save(update_fields=["status", "paid_at", "updated_at"])
         return order
 
     @classmethod
+    @transaction.atomic
     def cancel_order(cls, order, user):
+        order = Order.objects.select_for_update().get(pk=order.pk)
         if not user.is_staff and order.user_id != user.id:
             raise PermissionDenied({"detail": "You can cancel only your own order"})
+        if not user.is_staff and order.paid_at:
+            raise ValidationError(
+                {"detail": "This order is already paid. Contact the shop to cancel and refund it"}
+            )
         return cls.change_status(order, Order.CANCLED)
+
+    @classmethod
+    @transaction.atomic
+    def release_unpaid(cls, order):
+        """Cancel an abandoned online order, unless its payment arrived meanwhile."""
+        order = Order.objects.select_for_update().get(pk=order.pk)
+        if order.paid_at or order.status != Order.NOT_PAID:
+            return False
+        cls.change_status(order, Order.CANCLED)
+        return True
 
     @classmethod
     def _restore_stock(cls, order):

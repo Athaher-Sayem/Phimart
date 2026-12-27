@@ -7,7 +7,7 @@ from django.db import connection, connections
 
 from order.models import Cart, CartItem, Order
 from product.models import Product
-from tests.conftest import client_for, make_user
+from tests.conftest import DELIVERY, client_for, make_user
 
 
 @pytest.mark.django_db(transaction=True)
@@ -26,7 +26,7 @@ def test_two_buyers_racing_for_the_last_item_make_one_order(product):
     def buy(user, cart):
         try:
             barrier.wait()
-            body = {"cart_id": str(cart.id)}
+            body = {"cart_id": str(cart.id), **DELIVERY}
             codes.append(client_for(user).post("/api/v1/orders/", body, format="json").status_code)
         finally:
             connections.close_all()

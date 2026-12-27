@@ -27,6 +27,11 @@ const logIn = async (page, email, password) => {
   await page.getByRole("button", { name: "Log in" }).click();
 };
 
+const fillDelivery = async (page) => {
+  await page.getByLabel("Delivery address").fill("12 Lake Road, Dhaka");
+  await page.getByLabel("Phone number").fill("+8801700000000");
+};
+
 test("a new customer finds a product, buys it and cancels the order", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("link", { name: "Shop products" }).first().click();
@@ -50,6 +55,8 @@ test("a new customer finds a product, buys it and cancels the order", async ({ p
   await expect(page.getByTestId("cart-total")).not.toHaveText(forTwo);
   const total = await page.getByTestId("cart-total").textContent();
 
+  await page.getByRole("link", { name: "Go to checkout" }).click();
+  await fillDelivery(page);
   await page.getByRole("button", { name: "Place order" }).click();
   await expect(page.getByText("Your order has been placed")).toBeVisible();
   await expect(page.getByText(`Total ${total}`)).toBeVisible();
@@ -58,6 +65,30 @@ test("a new customer finds a product, buys it and cancels the order", async ({ p
   await page.getByRole("button", { name: "Cancel order" }).click();
   await expect(page.getByText("Canceled")).toBeVisible();
   await expect(page.getByRole("button", { name: "Cancel order" })).toHaveCount(0);
+});
+
+test("a customer backs out of an online payment, then pays", async ({ page }) => {
+  await page.goto("/register");
+  await register(page);
+  await expect(page.getByRole("heading", { name: "Hello, Sadia" })).toBeVisible();
+  await page.goto("/shop/2");
+  await page.getByRole("button", { name: "Add to cart" }).click();
+  await page.getByRole("link", { name: "View cart" }).click();
+  await page.getByRole("link", { name: "Go to checkout" }).click();
+
+  await page.getByRole("button", { name: "Place order" }).click();
+  await expect(page.getByText("Enter the delivery address")).toBeVisible();
+  await fillDelivery(page);
+  await page.getByLabel("Card or mobile banking").check();
+  await page.getByRole("button", { name: "Place order" }).click();
+
+  await page.getByRole("button", { name: "Go back" }).click();
+  await expect(page.getByText("The payment was not completed")).toBeVisible();
+  await page.getByRole("button", { name: "Pay now" }).click();
+  await page.getByRole("button", { name: "Pay", exact: true }).click();
+  await expect(page.getByText("Your payment is confirmed")).toBeVisible();
+  await expect(page.getByText("Ready To Ship")).toBeVisible();
+  await expect(page.getByRole("button", { name: /Pay now|Cancel order/ })).toHaveCount(0);
 });
 
 test("filters survive a refresh and the back button", async ({ page }) => {

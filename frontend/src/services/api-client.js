@@ -49,4 +49,9 @@ apiClient.interceptors.response.use(undefined, async (error) => {
   return apiClient({ ...config, retried: true });
 });
 
+export const openPaymentPage = async (orderId) => {
+  const { data } = await apiClient.post(`/orders/${orderId}/pay/`);
+  return data.url;
+};
+
 export default apiClient;
