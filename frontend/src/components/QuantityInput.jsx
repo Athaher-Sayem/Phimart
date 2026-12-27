@@ -1,11 +1,12 @@
 import { FaMinus, FaPlus } from "react-icons/fa6";
+import { t } from "../lib/i18n";
 
 const QuantityInput = ({ value, max, onChange, disabled, label }) => (
   <div className="join" role="group" aria-label={label}>
     <button
       type="button"
       className="btn join-item"
-      aria-label="Decrease quantity"
+      aria-label={t("Decrease quantity")}
       disabled={disabled || value <= 1}
       onClick={() => onChange(value - 1)}
     >
@@ -15,7 +16,7 @@ const QuantityInput = ({ value, max, onChange, disabled, label }) => (
     <button
       type="button"
       className="btn join-item"
-      aria-label="Increase quantity"
+      aria-label={t("Increase quantity")}
       disabled={disabled || value >= max}
       onClick={() => onChange(value + 1)}
     >

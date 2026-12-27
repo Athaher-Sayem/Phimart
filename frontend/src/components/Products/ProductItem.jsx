@@ -2,6 +2,7 @@ import { Link } from "react-router";
 import { formatMoney } from "../../lib/format";
 import Rating from "../Rating";
 import ProductPhoto from "./ProductPhoto";
+import { t } from "../../lib/i18n";
 
 const ProductItem = ({ product }) => (
   <Link
@@ -14,9 +15,9 @@ const ProductItem = ({ product }) => (
       {product.review_count > 0 && <Rating value={product.rating} count={product.review_count} />}
       <div className="mt-2 flex items-baseline justify-between">
         <span className="text-lg font-bold">{formatMoney(product.price)}</span>
-        {product.stock === 0 && <span className="text-sm text-error">Sold out</span>}
+        {product.stock === 0 && <span className="text-sm text-error">{t("Sold out")}</span>}
         {product.stock > 0 && product.stock <= 5 && (
-          <span className="text-sm text-warning-content">Only {product.stock} left</span>
+          <span className="text-sm text-warning-content">{t("Only {n} left", { n: product.stock })}</span>
         )}
       </div>
     </div>

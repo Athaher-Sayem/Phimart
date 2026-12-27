@@ -6,6 +6,7 @@ import StaffDashboard from "../components/Staff/StaffDashboard";
 import useApi from "../hooks/useApi";
 import useAuthContext from "../hooks/useAuthContext";
 import { formatDate, formatMoney } from "../lib/format";
+import { t } from "../lib/i18n";
 
 const CustomerDashboard = ({ user }) => {
   const { data: orders, error, loading } = useApi("/orders/");
@@ -16,27 +17,27 @@ const CustomerDashboard = ({ user }) => {
   const open = kept.filter((order) => order.status !== "Delivered");
   return (
     <div className="mx-auto max-w-5xl">
-      <h1 className="mb-6 text-2xl font-bold">Hello, {user.first_name || user.email}</h1>
+      <h1 className="mb-6 text-2xl font-bold">{t("Hello, {name}", { name: user.first_name || user.email })}</h1>
       <div className="grid gap-4 sm:grid-cols-3">
-        <Stat title={"Orders placed"} value={kept.length} />
-        <Stat title="Still in progress" value={open.length} />
+        <Stat title={t("Orders placed")} value={kept.length} />
+        <Stat title={t("Still in progress")} value={open.length} />
         <Stat
-          title="Order value"
+          title={t("Order value")}
           value={formatMoney(kept.reduce((sum, order) => sum + Number(order.total_price), 0))}
         />
       </div>
       <div className="mt-10 mb-3 flex items-center justify-between">
-        <h2 className="text-lg font-semibold">Recent orders</h2>
+        <h2 className="text-lg font-semibold">{t("Recent orders")}</h2>
         <Link to="/dashboard/orders" className="link">
-          View all orders
+          {t("View all orders")}
         </Link>
       </div>
-      {orders.length === 0 && <p>There are no orders yet.</p>}
+      {orders.length === 0 && <p>{t("There are no orders yet.")}</p>}
       <ul className="divide-y divide-base-300">
         {orders.slice(0, 5).map((order) => (
           <li key={order.id} className="flex flex-wrap justify-between gap-3 py-3">
             <span>{formatDate(order.created_at)}</span>
-            <span>{order.status}</span>
+            <span>{t(order.status)}</span>
             <span className="font-medium">{formatMoney(order.total_price)}</span>
           </li>
         ))}

@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "lint": "eslint .",
+    "lint": "eslint . && node scripts/check-translations.js",
     "preview": "vite preview",
     "e2e": "playwright test"
   },

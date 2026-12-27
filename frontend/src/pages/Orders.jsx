@@ -7,11 +7,12 @@ import useApi from "../hooks/useApi";
 import useAuthContext from "../hooks/useAuthContext";
 import { apiError } from "../lib/format";
 import apiClient, { openPaymentPage } from "../services/api-client";
+import { t } from "../lib/i18n";
 
 const PAYMENT_NOTES = {
-  paid: ["alert-success", "Thank you. Your payment is confirmed."],
-  unpaid: ["alert-warning", "The payment was not completed. You can try again below."],
-  checking: ["alert-info", "We are still checking your payment. Refresh this page in a minute."],
+  paid: ["alert-success", t("Thank you. Your payment is confirmed.")],
+  unpaid: ["alert-warning", t("The payment was not completed. You can try again below.")],
+  checking: ["alert-info", t("We are still checking your payment. Refresh this page in a minute.")],
 };
 
 const Orders = () => {
@@ -47,10 +48,10 @@ const Orders = () => {
 
   return (
     <div className="mx-auto max-w-4xl">
-      <h1 className="mb-6 text-2xl font-bold">{user.is_staff ? "All orders" : "Your orders"}</h1>
+      <h1 className="mb-6 text-2xl font-bold">{user.is_staff ? t("All orders") : t("Your orders")}</h1>
       {state?.placed && (
         <div role="status" className="alert alert-success alert-soft mb-6">
-          Thank you. Your order has been placed.
+          {t("Thank you. Your order has been placed.")}
         </div>
       )}
       {note && (
@@ -62,9 +63,9 @@ const Orders = () => {
       {loading && <Loading />}
       {orders?.length === 0 && (
         <div className="py-16 text-center">
-          <p>There are no orders yet.</p>
+          <p>{t("There are no orders yet.")}</p>
           <Link to="/shop" className="btn btn-primary mt-4">
-            Browse products
+            {t("Browse products")}
           </Link>
         </div>
       )}

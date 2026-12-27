@@ -3,6 +3,7 @@ import { useForm } from "react-hook-form";
 import ErrorAlert from "../components/ErrorAlert";
 import Field from "../components/Field";
 import useAuthContext from "../hooks/useAuthContext";
+import { t } from "../lib/i18n";
 
 const FormSection = ({ title, button, done, save, onSaved, defaultValues, children }) => {
   const form = useForm({ defaultValues });
@@ -36,11 +37,11 @@ const Profile = () => {
   const { first_name, last_name, address, phone_number } = user;
   return (
     <div className="mx-auto max-w-xl space-y-12">
-      <h1 className="text-2xl font-bold">Your profile</h1>
+      <h1 className="text-2xl font-bold">{t("Your profile")}</h1>
       <FormSection
-        title="Details"
-        button="Save details"
-        done="Your details are saved."
+        title={t("Details")}
+        button={t("Save details")}
+        done={t("Your details are saved.")}
         save={updateUserProfile}
         defaultValues={{ first_name, last_name, address: address ?? "", phone_number: phone_number ?? "" }}
       >
@@ -48,20 +49,20 @@ const Profile = () => {
           <>
             <Field
               id="first_name"
-              label="First name"
+              label={t("First name")}
               error={errors.first_name}
-              {...register("first_name", { required: "Enter your first name" })}
+              {...register("first_name", { required: t("Enter your first name") })}
             />
-            <Field id="last_name" label="Last name" {...register("last_name")} />
-            <Field id="address" label="Address" {...register("address")} />
-            <Field id="phone_number" label="Phone number" type="tel" {...register("phone_number")} />
+            <Field id="last_name" label={t("Last name")} {...register("last_name")} />
+            <Field id="address" label={t("Address")} {...register("address")} />
+            <Field id="phone_number" label={t("Phone number")} type="tel" {...register("phone_number")} />
           </>
         )}
       </FormSection>
       <FormSection
-        title="Password"
-        button="Change password"
-        done="Your password is changed."
+        title={t("Password")}
+        button={t("Change password")}
+        done={t("Your password is changed.")}
         save={changePassword}
         onSaved={(form) => form.reset()}
         defaultValues={{ current_password: "", new_password: "" }}
@@ -70,21 +71,21 @@ const Profile = () => {
           <>
             <Field
               id="current_password"
-              label="Current password"
+              label={t("Current password")}
               type="password"
               autoComplete="current-password"
               error={errors.current_password}
-              {...register("current_password", { required: "Enter your current password" })}
+              {...register("current_password", { required: t("Enter your current password") })}
             />
             <Field
               id="new_password"
-              label="New password"
+              label={t("New password")}
               type="password"
               autoComplete="new-password"
               error={errors.new_password}
               {...register("new_password", {
-                required: "Choose a new password",
-                minLength: { value: 8, message: "Use at least 8 characters" },
+                required: t("Choose a new password"),
+                minLength: { value: 8, message: t("Use at least 8 characters") },
               })}
             />
           </>
