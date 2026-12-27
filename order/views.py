@@ -19,6 +19,7 @@ from rest_framework.viewsets import GenericViewSet, ModelViewSet
 from order import sslcommerz
 from order.models import Cart, CartItem, Order
 from order.payments import confirm_payment, start_payment
+from order.reports import sales_report
 from order.serializers import (
     AddCartItemSerializer,
     CartItemSerializer,
@@ -117,7 +118,7 @@ class OrderViewSet(
     @action(detail=True, methods=["post"])
     def cancel(self, request, pk=None):
         order = OrderService.cancel_order(order=self.get_object(), user=request.user)
-        return Response({"status": order.status})
+        return Response(OrderSerializer(order).data)
 
     @action(detail=True, methods=["patch"])
     def update_status(self, request, pk=None):
@@ -126,7 +127,17 @@ class OrderViewSet(
         order = OrderService.change_status(
             self.get_object(), serializer.validated_data["status"]
         )
-        return Response({"status": order.status})
+        return Response(OrderSerializer(order).data)
+
+
+class SalesReportView(APIView):
+    permission_classes = [IsAdminUser]
+
+    def get(self, request):
+        days = request.query_params.get("days", "30")
+        if days not in ("7", "30", "90"):
+            raise ValidationError({"days": ["Choose 7, 30 or 90"]})
+        return Response(sales_report(int(days)))
 
 
 class PaymentOptionsView(APIView):

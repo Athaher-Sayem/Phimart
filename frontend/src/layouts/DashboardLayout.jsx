@@ -7,6 +7,7 @@ const DashboardLayout = () => {
   const links = [
     ["/dashboard", "Overview"],
     ["/dashboard/orders", user.is_staff ? "All orders" : "Orders"],
+    ...(user.is_staff ? [["/dashboard/products", "Products"]] : []),
     ["/dashboard/cart", "Cart"],
     ["/dashboard/profile", "Profile"],
   ];

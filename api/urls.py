@@ -8,6 +8,7 @@ from order.views import (
     PaymentIPNView,
     PaymentOptionsView,
     PaymentReturnView,
+    SalesReportView,
 )
 from product.views import CategoryViewSet, ProductImageViewSet, ProductViewSet, ReviewViewSet
 
@@ -29,6 +30,7 @@ urlpatterns = [
     path('', include(router.urls)),
     path('', include(product_router.urls)),
     path('', include(cart_router.urls)),
+    path('reports/sales/', SalesReportView.as_view(), name='sales-report'),
     path('payments/options/', PaymentOptionsView.as_view(), name='payment-options'),
     path('payments/ipn/', PaymentIPNView.as_view(), name='payment-ipn'),
     path('payments/return/', PaymentReturnView.as_view(), name='payment-return'),

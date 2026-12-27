@@ -129,3 +129,47 @@ test("pages fit the screen without sideways scrolling", async ({ page }, info) =
     await page.screenshot({ path: info.outputPath(`${path.replaceAll("/", "_")}.png`) });
   }
 });
+
+test("staff add a product, sell it and see the sale", async ({ page }) => {
+  const name = `Desk lamp ${crypto.randomUUID().slice(0, 8)}`;
+  await page.goto("/login");
+  await logIn(page, "staff@example.com", "staff-Pass-2741");
+  await expect(page.getByRole("heading", { name: "Shop overview" })).toBeVisible();
+
+  await page.getByRole("link", { name: "Products", exact: true }).click();
+  await page.getByRole("link", { name: "Add product" }).click();
+  await page.getByLabel("Name").fill(name);
+  await page.getByLabel("Description").fill("A small lamp for reading.");
+  await page.getByLabel("Price (USD)").fill("20");
+  await page.getByLabel("Stock").fill("3");
+  await page.getByLabel("Category").selectOption({ label: "Electronics" });
+  await page.getByRole("button", { name: "Add product" }).click();
+  await expect(page.getByRole("heading", { name: "Edit product" })).toBeVisible();
+  await page.getByLabel("Price (USD)").fill("25");
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByText("The product is saved")).toBeVisible();
+
+  const productId = page.url().split("/").pop();
+  await page.goto(`/shop/${productId}`);
+  await expect(page.getByText("$25.00")).toBeVisible();
+  await page.getByRole("button", { name: "Add to cart" }).click();
+  await page.getByRole("link", { name: "View cart" }).click();
+  await page.getByRole("link", { name: "Go to checkout" }).click();
+  await fillDelivery(page);
+  await page.getByRole("button", { name: "Place order" }).click();
+  const order = page.getByRole("article").filter({ hasText: name });
+  for (const step of ["Ready To Ship", "Shipped", "Delivered"]) {
+    await order.getByRole("button", { name: `Mark as ${step}` }).click();
+  }
+  await expect(order.getByText("Paid in cash")).toBeVisible();
+
+  await page.getByRole("link", { name: "Overview" }).click();
+  await expect(page.getByText(name).first()).toBeVisible();
+  await page.getByText("Show as a table").click();
+  await expect(page.getByRole("table")).toContainText("$");
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
+  await page.screenshot({ path: test.info().outputPath("overview.png"), fullPage: true });
+});
