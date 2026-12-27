@@ -1,0 +1,5 @@
+line-length = 100
+extend-exclude = ["migrations", "showcase-design"]
+
+[lint]
+select = ["E", "F", "I"]

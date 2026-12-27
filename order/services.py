@@ -1,50 +1,90 @@
-from order.models import Order,OrderItem,Cart,CartItem
 from django.db import transaction
-from rest_framework.exceptions import PermissionDenied,ValidationError
+from rest_framework.exceptions import PermissionDenied, ValidationError
+
+from order.models import Cart, Order, OrderItem
+from product.models import Product
+
 
 class OrderService:
+    """Every change to an order goes through here so stock stays correct."""
+
+    NEXT_STATUSES = {
+        Order.NOT_PAID: {Order.READY_TO_SHIP, Order.CANCLED},
+        Order.READY_TO_SHIP: {Order.SHIPPED, Order.CANCLED},
+        Order.SHIPPED: {Order.DELIVERED},
+        Order.DELIVERED: set(),
+        Order.CANCLED: set(),
+    }
+
     @staticmethod
-    def create_order(user_id , cart_id):
-        
-        with transaction.atomic():
-            cart = Cart.objects.get(pk=cart_id)
-            cart_items = cart.items.select_related('product').all()
+    def _lock_products(product_ids):
+        # A fixed locking order prevents two checkouts from deadlocking.
+        products = Product.objects.select_for_update().filter(pk__in=product_ids)
+        return {product.pk: product for product in products.order_by("pk")}
 
-            # print(user_id)
-            # print(cart_id)
+    @classmethod
+    @transaction.atomic
+    def create_order(cls, user_id, cart_id):
+        cart = Cart.objects.select_for_update().filter(pk=cart_id, user_id=user_id).first()
+        if cart is None:
+            raise ValidationError({"cart_id": ["No cart found with this cart id"]})
 
-            total_price = sum([item.product.price * item.quantity for item in cart_items])
+        cart_items = list(cart.items.all())
+        if not cart_items:
+            raise ValidationError({"cart_id": ["Cart is empty"]})
 
-            order = Order.objects.create(user_id=user_id, total_price=total_price)
-
-            order_items=[
-                OrderItem(  
-                    order=order,
-                    product=item.product,
-                    price=item.product.price,
-                    quantity=item.quantity,
-                    total_price = item.product.price * item.quantity
+        products = cls._lock_products([item.product_id for item in cart_items])
+        order_items = []
+        for item in cart_items:
+            product = products[item.product_id]
+            if item.quantity > product.stock:
+                raise ValidationError(
+                    {"detail": f"Only {product.stock} of {product.name} left in stock"}
                 )
-                for item in cart_items
-            ]
+            product.stock -= item.quantity
+            order_items.append(
+                OrderItem(
+                    product=product,
+                    price=product.price,
+                    quantity=item.quantity,
+                    total_price=product.price * item.quantity,
+                )
+            )
 
-            OrderItem.objects.bulk_create(order_items)
+        order = Order.objects.create(
+            user_id=user_id, total_price=sum(item.total_price for item in order_items)
+        )
+        for item in order_items:
+            item.order = order
+        OrderItem.objects.bulk_create(order_items)
+        Product.objects.bulk_update(products.values(), ["stock"])
+        cart.delete()
+        return order
 
-            cart.delete()
-            return order
-        
+    @classmethod
+    @transaction.atomic
+    def change_status(cls, order, new_status):
+        order = Order.objects.select_for_update().get(pk=order.pk)
+        if new_status not in cls.NEXT_STATUSES[order.status]:
+            raise ValidationError(
+                {"detail": f"An order that is {order.status} cannot become {new_status}"}
+            )
+        if new_status == Order.CANCLED:
+            cls._restore_stock(order)
+        order.status = new_status
+        order.save(update_fields=["status", "updated_at"])
+        return order
 
-    @staticmethod
-    def cancel_order(order, user):
-        if user.is_staff:
-            order.status = Order.CANCLED
-            order.save()
-            return order
-        if order.user != user :
-            raise PermissionDenied({"detail" : "You can cancel only your own order"})
-        if order.status == Order.DELIVERED:
-            raise ValidationError({"detail":"You cannot cancel a order"})
-        
-        order.status = Order.CANCLED
-        order.save()
-        return order 
+    @classmethod
+    def cancel_order(cls, order, user):
+        if not user.is_staff and order.user_id != user.id:
+            raise PermissionDenied({"detail": "You can cancel only your own order"})
+        return cls.change_status(order, Order.CANCLED)
+
+    @classmethod
+    def _restore_stock(cls, order):
+        items = list(order.items.all())
+        products = cls._lock_products([item.product_id for item in items])
+        for item in items:
+            products[item.product_id].stock += item.quantity
+        Product.objects.bulk_update(products.values(), ["stock"])
