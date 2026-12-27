@@ -1,3 +1,4 @@
+from django.db import transaction
 from django.db.models import Count, ProtectedError
 from django.shortcuts import get_object_or_404
 from django_filters.rest_framework import DjangoFilterBackend
@@ -36,7 +37,16 @@ class ProductViewSet(ModelViewSet):
     filter_backends = [DjangoFilterBackend, SearchFilter, OrderingFilter]
     filterset_class = ProductFilter
     search_fields = ["name", "description", "category__name"]
-    ordering_fields = ["price", "updated_at"]
+    ordering_fields = ["price", "updated_at", "stock"]
+
+    @transaction.atomic
+    def update(self, request, *args, **kwargs):
+        return super().update(request, *args, **kwargs)
+
+    def get_queryset(self):
+        # An edit saves every field, so it must not race with a checkout taking stock.
+        lock = self.action in ("update", "partial_update")
+        return super().get_queryset().select_for_update() if lock else super().get_queryset()
 
     def destroy(self, request, *args, **kwargs):
         product = self.get_object()
@@ -70,6 +80,12 @@ class CategoryViewSet(ModelViewSet):
     permission_classes = [IsAdminOrReadOnly]
     queryset = Category.objects.annotate(product_count=Count("products")).order_by("id")
     serializer_class = CategorySerializer
+
+    def destroy(self, request, *args, **kwargs):
+        if self.get_object().products.exists():
+            detail = "Move or delete the products in this category first"
+            return Response({"detail": detail}, status=status.HTTP_409_CONFLICT)
+        return super().destroy(request, *args, **kwargs)
 
 
 class ProductChildViewSet(ModelViewSet):

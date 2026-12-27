@@ -27,7 +27,7 @@ const Orders = () => {
     try {
       const { data } = await request();
       setData((current) =>
-        current.map((order) => (order.id === orderId ? { ...order, status: data.status } : order))
+        current.map((order) => (order.id === orderId ? data : order))
       );
     } catch (failure) {
       setActionError(apiError(failure));

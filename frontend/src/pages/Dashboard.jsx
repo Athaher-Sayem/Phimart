@@ -1,19 +1,13 @@
 import { Link } from "react-router";
 import ErrorAlert from "../components/ErrorAlert";
 import Loading from "../components/Loading";
+import Stat from "../components/Stat";
+import StaffDashboard from "../components/Staff/StaffDashboard";
 import useApi from "../hooks/useApi";
 import useAuthContext from "../hooks/useAuthContext";
 import { formatDate, formatMoney } from "../lib/format";
 
-const Stat = ({ title, value }) => (
-  <div className="rounded-box border border-base-300 bg-base-100 p-5">
-    <p className="text-sm text-base-content/70">{title}</p>
-    <p className="mt-1 text-2xl font-bold">{value}</p>
-  </div>
-);
-
-const Dashboard = () => {
-  const { user } = useAuthContext();
+const CustomerDashboard = ({ user }) => {
   const { data: orders, error, loading } = useApi("/orders/");
   if (loading) return <Loading />;
   if (!orders) return <ErrorAlert error={error} />;
@@ -24,7 +18,7 @@ const Dashboard = () => {
     <div className="mx-auto max-w-5xl">
       <h1 className="mb-6 text-2xl font-bold">Hello, {user.first_name || user.email}</h1>
       <div className="grid gap-4 sm:grid-cols-3">
-        <Stat title={user.is_staff ? "Orders received" : "Orders placed"} value={kept.length} />
+        <Stat title={"Orders placed"} value={kept.length} />
         <Stat title="Still in progress" value={open.length} />
         <Stat
           title="Order value"
@@ -49,6 +43,11 @@ const Dashboard = () => {
       </ul>
     </div>
   );
+};
+
+const Dashboard = () => {
+  const { user } = useAuthContext();
+  return user.is_staff ? <StaffDashboard /> : <CustomerDashboard user={user} />;
 };
 
 export default Dashboard;

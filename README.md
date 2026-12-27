@@ -14,7 +14,7 @@ cart, order and follow their orders. Staff move orders from placed to delivered.
 - **Cart and orders:** one cart per customer, checked against stock. Orders can be cancelled until they ship.
 - **Stock that stays correct:** checkout locks the products it sells, so two people cannot buy the last item.
 - **Accounts:** email login with JWT, profile and password change.
-- **Staff:** see every order and move it forward. Products, categories and images are managed in Django admin or the API.
+- **Staff:** sales chart, orders to handle, low stock and best sellers. Add and edit products and photos, and move orders forward.
 - **Payment:** cash on delivery, or cards and mobile banking through SSLCommerz. An order counts as
   paid only after the shop has asked SSLCommerz itself and the amount and currency match.
 
@@ -91,6 +91,7 @@ All paths start with `/api/v1`. Send the token as `Authorization: JWT <token>`.
 | `/orders/{id}/pay/` | POST | Buyer; returns the payment page |
 | `/orders/{id}/cancel/` | POST | Buyer before paying, or staff before shipping |
 | `/orders/{id}/update_status/` | PATCH | Staff |
+| `/reports/sales/?days=30` | GET | Staff; 7, 30 or 90 days |
 
 ## How an order stays correct
 
