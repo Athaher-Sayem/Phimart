@@ -21,6 +21,26 @@ cart, order and follow their orders. Staff move orders from placed to delivered.
 - **Payment:** cash on delivery, or cards and mobile banking through SSLCommerz. An order counts as
   paid only after the shop has asked SSLCommerz itself and the amount and currency match.
 
+## How it fits together
+
+```mermaid
+flowchart TD
+    C[Customer] --> S[React storefront]
+    T[Staff] --> S
+    S -->|JWT| A[Django REST API]
+    A --> P[Products and reviews]
+    A --> B[Cart]
+    B --> O[Checkout locks the stock]
+    O --> Y{Payment}
+    Y -->|cash on delivery| D[Order placed]
+    Y -->|card or mobile| Z[SSLCommerz]
+    Z --> V[The shop asks SSLCommerz: paid, same amount?]
+    V --> D
+    P --> DB[(PostgreSQL or SQLite)]
+    D --> DB
+    P --> I[Cloudinary photos]
+```
+
 ## Stack
 
 | Part | Built with |
