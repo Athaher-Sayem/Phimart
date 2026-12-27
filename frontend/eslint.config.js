@@ -19,7 +19,7 @@ export default defineConfig([
     },
   },
   {
-    files: ['playwright.config.js', 'e2e/**'],
+    files: ['playwright.config.js', 'e2e/**', 'scripts/**'],
     languageOptions: { globals: globals.node },
   },
 ])

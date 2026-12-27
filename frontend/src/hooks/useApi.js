@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { apiError } from "../lib/format";
+import { t } from "../lib/i18n";
 import apiClient from "../services/api-client";
 
 /** Load a URL and keep its loading and error state. A null URL loads nothing. */
@@ -15,7 +16,7 @@ const useApi = (url) => {
       .catch((error) => {
         if (controller.signal.aborted) return;
         const message =
-          error.response?.status === 404 ? "We could not find that." : apiError(error);
+          error.response?.status === 404 ? t("We could not find that.") : apiError(error);
         setResult({ url, data: null, error: message });
       });
     return () => controller.abort();

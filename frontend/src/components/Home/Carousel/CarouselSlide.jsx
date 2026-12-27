@@ -1,5 +1,6 @@
 import { Link } from "react-router";
 import bgImg from "../../../assets/images/banner-image-bg.jpg";
+import { t } from "../../../lib/i18n";
 
 const CarouselSlide = ({ title, subtitle, image }) => (
   <section
@@ -11,7 +12,7 @@ const CarouselSlide = ({ title, subtitle, image }) => (
         <h1 className="text-4xl font-bold text-balance md:text-5xl">{title}</h1>
         <p className="my-4 text-gray-700">{subtitle}</p>
         <Link to="/shop" className="btn btn-primary">
-          Shop products
+          {t("Shop products")}
         </Link>
       </div>
       <img className="max-h-80 object-contain" src={image} alt="" />

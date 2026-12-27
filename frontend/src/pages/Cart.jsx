@@ -6,6 +6,7 @@ import ErrorAlert from "../components/ErrorAlert";
 import Loading from "../components/Loading";
 import useCartContext from "../hooks/useCartContext";
 import { apiError } from "../lib/format";
+import { t } from "../lib/i18n";
 
 const Cart = () => {
   const { cart, refreshCart, updateItem, removeItem } = useCartContext();
@@ -31,14 +32,14 @@ const Cart = () => {
 
   return (
     <div className="mx-auto max-w-5xl">
-      <h1 className="mb-6 text-2xl font-bold">Your cart</h1>
+      <h1 className="mb-6 text-2xl font-bold">{t("Your cart")}</h1>
       <ErrorAlert error={error} />
       {!cart && !error && <Loading />}
       {cart?.items.length === 0 && (
         <div className="py-16 text-center">
-          <p>Your cart is empty.</p>
+          <p>{t("Your cart is empty.")}</p>
           <Link to="/shop" className="btn btn-primary mt-4">
-            Browse products
+            {t("Browse products")}
           </Link>
         </div>
       )}

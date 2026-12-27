@@ -12,22 +12,23 @@ import CarouselSlide from "./CarouselSlide";
 import book from "../../../assets/images/book.png";
 import fashion from "../../../assets/images/fashion.png";
 import technology from "../../../assets/images/technology.png";
+import { t } from "../../../lib/i18n";
 
 const HeroCarousel = () => {
   const slides = [
     {
-      title: "Books worth keeping",
-      subtitle: "Find your next read in our book collection.",
+      title: t("Books worth keeping"),
+      subtitle: t("Find your next read in our book collection."),
       image: book,
     },
     {
-      title: "Everyday fashion",
-      subtitle: "Clothing and accessories for every season.",
+      title: t("Everyday fashion"),
+      subtitle: t("Clothing and accessories for every season."),
       image: fashion,
     },
     {
-      title: "Your digital world, connected",
-      subtitle: "Explore a range of devices for seamless living.",
+      title: t("Your digital world, connected"),
+      subtitle: t("Explore a range of devices for seamless living."),
       image: technology,
     },
   ];

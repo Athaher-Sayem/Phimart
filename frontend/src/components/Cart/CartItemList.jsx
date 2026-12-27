@@ -2,6 +2,7 @@ import { FaRegTrashAlt } from "react-icons/fa";
 import { Link } from "react-router";
 import { formatMoney } from "../../lib/format";
 import QuantityInput from "../QuantityInput";
+import { t } from "../../lib/i18n";
 
 const CartItemList = ({ items, busy, onUpdate, onRemove }) => (
   <ul className="divide-y divide-base-300">
@@ -11,10 +12,10 @@ const CartItemList = ({ items, busy, onUpdate, onRemove }) => (
           <Link to={`/shop/${product.id}`} className="font-medium hover:underline">
             {product.name}
           </Link>
-          <p className="text-sm text-base-content/70">{formatMoney(product.price)} each</p>
+          <p className="text-sm text-base-content/70">{t("{price} each", { price: formatMoney(product.price) })}</p>
         </div>
         <QuantityInput
-          label={`Quantity of ${product.name}`}
+          label={t("Quantity of {name}", { name: product.name })}
           value={quantity}
           max={Infinity}
           disabled={busy}
@@ -23,7 +24,7 @@ const CartItemList = ({ items, busy, onUpdate, onRemove }) => (
         <span className="w-24 text-right font-semibold">{formatMoney(total_price)}</span>
         <button
           className="btn btn-square btn-ghost"
-          aria-label={`Remove ${product.name} from cart`}
+          aria-label={t("Remove {name} from cart", { name: product.name })}
           disabled={busy}
           onClick={() => onRemove(id)}
         >

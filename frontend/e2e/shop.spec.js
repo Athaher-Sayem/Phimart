@@ -191,3 +191,26 @@ test("staff add a product, sell it and see the sale", async ({ page }) => {
   expect(overflow).toBeLessThanOrEqual(0);
   await page.screenshot({ path: test.info().outputPath("overview.png"), fullPage: true });
 });
+
+test("a visitor shops in Bangla and the choice is remembered", async ({ page }, info) => {
+  await page.goto("/shop/1");
+  await page.getByRole("button", { name: "বাংলা" }).click();
+  await expect(page.getByRole("button", { name: "কার্টে যোগ করুন" })).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("lang", "bn");
+  await page.screenshot({ path: info.outputPath("bangla-product.png") });
+
+  for (const path of ["/", "/shop", "/register"]) {
+    await page.goto(path);
+    await expect(page.getByRole("link", { name: "লগ ইন" }).first()).toBeVisible();
+    await page.waitForLoadState("networkidle");
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth
+    );
+    expect(overflow, path).toBeLessThanOrEqual(0);
+  }
+  await page.goto("/shop");
+  await expect(page.getByText(/^\d+টি পণ্য$/)).toBeVisible();
+  await page.screenshot({ path: info.outputPath("bangla-shop.png") });
+  await page.getByRole("button", { name: "English" }).click();
+  await expect(page.getByRole("heading", { name: "Shop", exact: true })).toBeVisible();
+});

@@ -17,6 +17,7 @@ cart, order and follow their orders. Staff move orders from placed to delivered.
 - **Coupons:** percent off, with an expiry date, minimum order and use limits. Staff create them in Django admin.
 - **Accounts:** email login with JWT, profile and password change.
 - **Staff:** sales chart, orders to handle, low stock and best sellers. Add and edit products and photos, and move orders forward.
+- **Bangla and English:** switch in the menu. Staff pages, product data and messages from the API are in English.
 - **Payment:** cash on delivery, or cards and mobile banking through SSLCommerz. An order counts as
   paid only after the shop has asked SSLCommerz itself and the amount and currency match.
 

@@ -5,6 +5,7 @@ import Loading from "../Loading";
 import ProductItem from "../Products/ProductItem";
 import FilterSection from "./FilterSection";
 import Pagination from "./Pagination";
+import { t } from "../../lib/i18n";
 
 const PAGE_SIZE = 10; // matches DefaultPagiantion in the API
 
@@ -37,20 +38,20 @@ const ShopPage = () => {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8">
-      <h1 className="mb-6 text-3xl font-bold">Shop</h1>
+      <h1 className="mb-6 text-3xl font-bold">{t("Shop")}</h1>
       <FilterSection params={params} categories={categories ?? []} onChange={updateParams} />
       <ErrorAlert error={error} />
       {loading && <Loading />}
       {!loading && data && (
         <>
           <p className="mb-4 text-sm text-base-content/70" aria-live="polite">
-            {data.count === 1 ? "1 product" : `${data.count} products`}
+            {data.count === 1 ? t("1 product") : t("{n} products", { n: data.count })}
           </p>
           {data.count === 0 && (
             <div className="py-12 text-center">
-              <p>No products match these filters.</p>
+              <p>{t("No products match these filters.")}</p>
               <button className="btn mt-4" onClick={() => setParams({})}>
-                Clear filters
+                {t("Clear filters")}
               </button>
             </div>
           )}
